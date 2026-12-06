@@ -36,7 +36,7 @@ function ribbon(s, cls) {
 
 function heroCard(s) {
   return `<article class="hero-card" data-id="${s.id}">
-    <div class="hero-art">${sceneSvg(s.sceneKey, 329, 90)}${badge(s)}</div>
+    <div class="hero-art">${sceneSvg(s.sceneKey, 329, 92)}${badge(s)}</div>
     ${ribbon(s, 'hero-ribbon')}
     <div class="hero-body">
       <div class="kicker">${esc(s.country)} · ${esc(s.beat)}</div>
@@ -50,7 +50,7 @@ function heroCard(s) {
 
 function mediumCard(s) {
   return `<article class="med-card" data-id="${s.id}">
-    <div class="med-art">${sceneSvg(s.sceneKey, 194, 42)}${badge(s)}</div>
+    <div class="med-art">${sceneSvg(s.sceneKey, 196, 56)}${badge(s)}</div>
     ${ribbon(s, 'med-ribbon')}
     <div class="med-body">
       <div class="kicker med-kicker">${esc(s.country)} · ${esc(s.beat)}</div>
@@ -98,7 +98,7 @@ export function buildHtml() {
   .mast-meta { font-size:8.5px; font-weight:bold; color:#CBD5E1; letter-spacing:0.04em; white-space:nowrap; }
   .subdeck { height:17px; border-top:1px solid rgba(255,255,255,0.16); display:flex; align-items:center;
     padding:0 14px; font-size:10.5px; font-weight:bold; color:#F8FAFC; white-space:nowrap; overflow:hidden; }
-  #band-kpi { height:54px; margin:4px 10px 0; width:1004px; background:#FAF7F0;
+  #band-kpi { height:50px; margin:4px 10px 0; width:1004px; background:#FAF7F0;
     border:1px solid #C8C2B4; border-top:2.5px solid #B91C1C; border-radius:3px;
     display:grid; grid-template-columns:82px repeat(6, 1fr); }
   .kpi-title { background:#B91C1C; color:#FFFFFF; display:flex; flex-direction:column;
@@ -106,17 +106,17 @@ export function buildHtml() {
     line-height:1.2; text-transform:uppercase; letter-spacing:0.05em; }
   .kpi-cell { border-left:1px solid #DDD6C7; padding:4px 7px; }
   .kpi-top { display:flex; justify-content:space-between; align-items:flex-start; }
-  .kpi-figure { font-size:25px; font-weight:800; color:#0F172A; line-height:1; letter-spacing:-0.03em; }
+  .kpi-figure { font-size:24px; font-weight:800; color:#0F172A; line-height:1; letter-spacing:-0.03em; }
   .kpi-pin { width:15px; height:15px; border-radius:50%; background:#10233F; color:#FFFFFF;
     font-size:9px; font-weight:800; display:flex; align-items:center; justify-content:center; }
   .kpi-label { font-size:9.2px; color:#334155; line-height:1.15; margin-top:3px; }
-  #band-heroes { margin:5px 10px 0; width:1004px; height:242px; display:grid;
+  #band-heroes { margin:4px 10px 0; width:1004px; height:240px; display:grid;
     grid-template-columns:repeat(3, 1fr); gap:8px; }
   .hero-card, .med-card { background:#FBF9F4; border:1px solid #C8C2B4; border-radius:3px;
     overflow:hidden; display:flex; flex-direction:column; }
   .hero-art, .med-art { position:relative; }
-  .hero-art { height:90px; min-height:90px; max-height:90px; overflow:hidden; flex:none; }
-  .med-art { height:42px; min-height:42px; max-height:42px; overflow:hidden; flex:none; }
+  .hero-art { height:92px; min-height:92px; max-height:92px; overflow:hidden; flex:none; }
+  .med-art { height:56px; min-height:56px; max-height:56px; overflow:hidden; flex:none; }
   .hero-art svg, .med-art svg { width:100%; height:100%; display:block; }
   .loc-badge { position:absolute; top:5px; left:5px; background:rgba(16,35,63,0.92); color:#FFFFFF;
     border-radius:2px; padding:2px 6px 2px 3px; display:inline-flex; align-items:center; gap:4px;
@@ -125,7 +125,7 @@ export function buildHtml() {
     font-size:9px; font-weight:800; display:flex; align-items:center; justify-content:center; }
   .hero-ribbon, .med-ribbon { background:#10233F; padding:0 6px; display:flex;
     justify-content:space-between; align-items:center; }
-  .hero-ribbon { height:21px; flex:none; } .med-ribbon { height:16px; flex:none; }
+  .hero-ribbon { height:19px; flex:none; } .med-ribbon { height:16px; flex:none; }
   .sure-pill { color:#FFFFFF; font-weight:800; border-radius:2px; padding:1px 5px; letter-spacing:0.04em; }
   .hero-ribbon .sure-pill { font-size:8.5px; } .med-ribbon .sure-pill { font-size:7.5px; }
   .ribbon-stat { color:#F4C430; font-weight:800; text-transform:uppercase; white-space:nowrap; }
@@ -133,22 +133,22 @@ export function buildHtml() {
   .hero-body { padding:4px 9px 0; flex:1; overflow:hidden; }
   .kicker { font-size:9px; font-weight:800; letter-spacing:0.09em; color:#B91C1C; }
   .hero-headline { font-family:"Liberation Serif","Noto Serif",Georgia,"Times New Roman",serif;
-    font-size:21px; font-weight:bold; line-height:1.08; color:#0F172A; margin-top:2px; }
-  .hero-deck { font-size:11px; line-height:1.22; color:#1E293B; margin-top:3px; }
+    font-size:20px; font-weight:bold; line-height:1.06; color:#0F172A; margin-top:2px; }
+  .hero-deck { font-size:10.8px; line-height:1.2; color:#1E293B; margin-top:3px; }
   .why { font-size:10px; line-height:1.18; color:#1E293B; margin-top:4px;
     border-top:1px solid #DDD6C7; padding-top:3px; }
   .why-label { font-weight:800; color:#B91C1C; }
   .card-foot { color:#475569; border-top:1px solid #E7E1D2; }
   .hero-foot { font-size:8.5px; padding:3px 9px 4px; }
-  #band-medium { margin:5px 10px 0; width:1004px; height:286px; display:grid;
-    grid-template-columns:repeat(5, 1fr); grid-template-rows:140px 140px; gap:6px 8px; }
-  .med-body { padding:4px 7px 0; flex:1; }
+  #band-medium { margin:4px 10px 0; width:1004px; height:314px; display:grid;
+    grid-template-columns:repeat(5, 1fr); grid-template-rows:154px 154px; gap:6px 8px; }
+  .med-body { padding:3px 6px 3px; flex:1; overflow:hidden; }
   .med-kicker { font-size:7.8px; }
   .med-headline { font-family:"Liberation Serif","Noto Serif",Georgia,"Times New Roman",serif;
-    font-size:12.8px; font-weight:bold; line-height:1.07; color:#0F172A; margin-top:1px; }
-  .med-deck { font-size:9.4px; line-height:1.15; color:#1E293B; margin-top:2px; }
+    font-size:12.6px; font-weight:bold; line-height:1.07; color:#0F172A; margin-top:1px; }
+  .med-deck { font-size:9.3px; line-height:1.15; color:#1E293B; margin-top:2px; }
   .med-foot { font-size:7.8px; padding:2px 7px 3px; }
-  #band-bottom { margin:5px 10px 0; width:1004px; height:234px; display:grid;
+  #band-bottom { margin:4px 10px 0; width:1004px; height:224px; display:grid;
     grid-template-columns:296px 700px; gap:8px; }
   #map-box, #briefs-box { background:#FBF9F4; border:1px solid #C8C2B4; border-radius:3px; }
   #map-box { padding:5px 8px; }
@@ -160,8 +160,8 @@ export function buildHtml() {
     display:flex; justify-content:space-between; margin-bottom:4px; }
   .briefs-head .briefs-note { color:#B91C1C; }
   .briefs-cols { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
-  .brief { display:flex; align-items:center; height:18.2px; white-space:nowrap; overflow:hidden;
-    font-size:11.3px; font-weight:400; color:#111827; }
+  .brief { display:flex; align-items:center; height:17.6px; white-space:nowrap; overflow:hidden;
+    font-size:11.4px; font-weight:400; color:#111827; }
   .sq { display:inline-block; width:7px; height:7px; border-radius:1px; margin-right:4px; flex:none; }
   .brief-num { font-weight:800; color:#B91C1C; margin-right:5px; }
   .brief-place { font-weight:800; color:#0F172A; margin-right:5px; }
@@ -173,14 +173,14 @@ export function buildHtml() {
     letter-spacing:0.06em; padding:2px 7px; border-radius:2px; }
   .utc-item { font-size:10px; color:#1E293B; }
   .utc-item b { color:#B91C1C; }
-  #band-datecheck { height:54px; margin:4px 10px 0; width:1004px; background:#FFFDF9;
-    border:1.5px solid #B91C1C; border-radius:3px; padding:5px 10px; }
+  #band-datecheck { height:47px; margin:4px 10px 0; width:1004px; background:#FFFDF9;
+    border:1.5px solid #B91C1C; border-radius:3px; padding:6px 10px; }
   .dc-row { display:flex; align-items:baseline; gap:8px; white-space:nowrap; overflow:hidden;
     font-size:10px; line-height:1.45; color:#1E293B; }
   .dc-badge { background:#B91C1C; color:#FFFFFF; font-size:9px; font-weight:800;
     letter-spacing:0.06em; padding:1px 6px; border-radius:2px; }
   .dc-row b { color:#991B1B; }
-  #band-howsure { height:22px; margin:3px 10px 2px; width:1004px; background:#FBF9F4;
+  #band-howsure { height:20px; margin:3px 10px 2px; width:1004px; background:#FBF9F4;
     border:1px solid #C8C2B4; border-radius:3px; display:flex; align-items:center;
     padding:0 10px; gap:10px; white-space:nowrap; overflow:hidden; font-size:9.5px; color:#334155; }
   .hs-title { font-weight:800; letter-spacing:0.06em; color:#10233F; }
@@ -221,7 +221,6 @@ export function buildHtml() {
 <section id="band-datecheck">
   <div class="dc-row"><span class="dc-badge">DATE CHECK</span><span>All ${facts.stories.length} stories happened or were first reported on ${esc(facts.date.fullDate)} (UTC); each names its source.</span></div>
   <div class="dc-row"><span><b>Excluded (not 5 Dec):</b> ${excluded}</span></div>
-  <div class="dc-row"><span><b>Carried over (5 Dec updates):</b> ${esc(facts.dateCheck.carriedOver)}</span></div>
 </section>
 <footer id="band-howsure">
   <span class="hs-title">HOW SURE</span>

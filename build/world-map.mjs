@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-// Natural Earth 110m land, equirectangular into 280x202, lat -56..+80.
+// Natural Earth 110m land, equirectangular into 280x192, lat -56..+80.
 export const MAP_W = 280;
-export const MAP_H = 202;
+export const MAP_H = 192;
 const LAT_TOP = 80;
 const LAT_BOT = -56;
 
@@ -49,6 +49,13 @@ function landPath() {
   return loadLandPolygons()
     .map((rings) =>
       rings
+        .filter(
+          (ring) =>
+            !ring.some(
+              (p, i) =>
+                Math.abs(p[0] - ring[(i + 1) % ring.length][0]) > 180,
+            ),
+        )
         .map(
           (ring) =>
             ring
@@ -61,19 +68,6 @@ function landPath() {
         .join(''),
     )
     .join('');
-}
-
-function graticule() {
-  const lines = [];
-  for (let lon = -150; lon <= 150; lon += 30) {
-    const [x] = project(lon, 0);
-    lines.push(`<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${MAP_H}"/>`);
-  }
-  for (let lat = -40; lat <= 60; lat += 20) {
-    const [, y] = project(0, lat);
-    lines.push(`<line x1="0" y1="${y.toFixed(1)}" x2="${MAP_W}" y2="${y.toFixed(1)}"/>`);
-  }
-  return `<g stroke="#C2DCEB" stroke-width="0.4">${lines.join('')}</g>`;
 }
 
 // Deterministic repulsion so pins never overlap (min center distance 14.5px).
@@ -130,5 +124,5 @@ export function renderMap(stories) {
       return `${tick}<g class="map-pin" data-id="${p.id}" data-x="${p.x.toFixed(1)}" data-y="${p.y.toFixed(1)}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6.8" fill="${fill}" stroke="#FFFFFF" stroke-width="1.2"/><text x="${p.x.toFixed(1)}" y="${(p.y + 3).toFixed(1)}" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-size="8.5" font-weight="800" fill="#FFFFFF">${p.id}</text></g>`;
     })
     .join('');
-  return `<svg id="world-map-svg" viewBox="0 0 ${MAP_W} ${MAP_H}" width="${MAP_W}" height="${MAP_H}" role="img" aria-label="World map with numbered story pins"><rect width="${MAP_W}" height="${MAP_H}" fill="#D6E9F5"/>${graticule()}<path d="${landPath()}" fill="#C3D8B0" stroke="#6F8763" stroke-width="0.75" fill-rule="evenodd"/>${pinSvg}</svg>`;
+  return `<svg id="world-map-svg" viewBox="0 0 ${MAP_W} ${MAP_H}" width="${MAP_W}" height="${MAP_H}" role="img" aria-label="World map with numbered story pins"><rect width="${MAP_W}" height="${MAP_H}" fill="#D6E9F5"/><path d="${landPath()}" fill="#C3D8B0" stroke="#6F8763" stroke-width="0.75" fill-rule="evenodd"/>${pinSvg}</svg>`;
 }

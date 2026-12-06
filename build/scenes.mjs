@@ -99,12 +99,6 @@ const S = {
     <rect x="96" y="42" width="30" height="34" fill="#D97706"/>
     <rect x="136" y="34" width="30" height="42" fill="#B91C1C"/>
     <rect x="176" y="22" width="30" height="54" fill="#475569"/>
-    <text x="111" y="34" text-anchor="middle" ${F} font-size="16" font-weight="800" fill="#92400E">32</text>
-    <text x="151" y="26" text-anchor="middle" ${F} font-size="18" font-weight="800" fill="#B91C1C">37</text>
-    <text x="191" y="16" text-anchor="middle" ${F} font-size="15" font-weight="800" fill="#334155">95</text>
-    <text x="111" y="88" text-anchor="middle" ${F} font-size="10.5" font-weight="bold" fill="#57534E">DEAD</text>
-    <text x="151" y="88" text-anchor="middle" ${F} font-size="10.5" font-weight="bold" fill="#57534E">SAT</text>
-    <text x="191" y="88" text-anchor="middle" ${F} font-size="10.5" font-weight="bold" fill="#57534E">TREATED</text>
     <path d="M96,38 L151,28 L206,18" stroke="#991B1B" stroke-width="2.4" fill="none"/>
     <g transform="translate(278,48)">
       <rect x="-28" y="-26" width="56" height="54" rx="4" fill="#FFFFFF" stroke="#C8C2B4"/>
@@ -124,9 +118,7 @@ const S = {
     <path d="M14,16 L70,24 L118,20 L166,38 L214,52 L262,74 L262,92 L14,92 Z" fill="url(#g6fill)"/>
     <path d="M14,16 L70,24 L118,20 L166,38 L214,52 L262,74" stroke="#F87171" stroke-width="3.2" fill="none"/>
     <circle cx="262" cy="74" r="4.4" fill="#F87171"/>
-    <text x="16" y="72" ${F} font-size="24" font-weight="800" fill="#FFFFFF">$41.4K</text>
-    <text x="222" y="30" ${F} font-size="24" font-weight="800" fill="#F87171">-13.8%</text>
-    <text x="224" y="46" ${F} font-size="11" font-weight="bold" fill="#94A3B8">13:05 GMT</text>`,
+    <path d="M238,52 L268,80 L252,80 L262,92 L232,66 L246,66 Z" fill="#DC2626"/>`,
   scene_07: `
     <defs><linearGradient id="g7bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#F3E2BC"/><stop offset="1" stop-color="#BFE3DE"/></linearGradient></defs>
@@ -141,8 +133,9 @@ const S = {
     <ellipse cx="174" cy="42" rx="20" ry="5.5" fill="#1E40AF"/><ellipse cx="174" cy="42" rx="8.5" ry="2.8" fill="#172554"/>
     <path d="M84,8 Q104,14 116,34" stroke="#475569" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
     <circle cx="118" cy="26" r="7" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
-    <text x="216" y="42" ${F} font-size="25" font-weight="800" fill="#10233F">1.15M</text>
-    <text x="217" y="60" ${F} font-size="13" font-weight="800" fill="#475569">VOTERS</text>`,
+    <g fill="#10233F"><circle cx="238" cy="52" r="9"/><path d="M224,78 a14,12 0 0 1 28,0 Z"/>
+    <circle cx="272" cy="56" r="8"/><path d="M260,78 a12,10 0 0 1 24,0 Z"/>
+    <circle cx="302" cy="50" r="9"/><path d="M288,78 a14,12 0 0 1 28,0 Z"/></g>`,
   scene_08: `
     <rect width="329" height="92" fill="#1E293B"/>
     <path d="M14,26 L84,10 L154,26 Z" fill="#0B1220"/>
@@ -153,9 +146,7 @@ const S = {
     <rect x="8" y="74" width="152" height="6" fill="#334155"/>
     <rect x="2" y="80" width="164" height="5" fill="#475569"/>
     <line x1="182" y1="14" x2="182" y2="80" stroke="#475569" stroke-width="1.4"/>
-    <text x="196" y="36" ${F} font-size="21" font-weight="800" fill="#FFFFFF">1961 -&gt; 2026</text>
-    <text x="197" y="58" ${F} font-size="14" font-weight="800" fill="#F4C430">FIRST IN 65 YRS</text>
-    <text x="197" y="76" ${F} font-size="11" font-weight="bold" fill="#94A3B8">ARMY FIRING SQUAD</text>`,
+    <text x="196" y="58" ${F} font-size="34" font-weight="800" fill="#FFFFFF">1961</text>`,
   scene_09: `
     <defs><linearGradient id="g9sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#F2C894"/><stop offset="1" stop-color="#DCE9EE"/></linearGradient>
@@ -247,6 +238,39 @@ const S = {
     <text x="16" y="64" ${F} font-size="19" font-weight="800" fill="#FFFFFF">12,550 CASES</text>
     <text x="16" y="85" ${F} font-size="19" font-weight="800" fill="#F87171">6,209 DEAD</text>
     <text x="268" y="86" ${F} font-size="11" font-weight="bold" fill="#94A3B8">WHO</text>`,
+  scene_14: `
+    <defs><linearGradient id="g14sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8B27A"/><stop offset="1" stop-color="#C96F4A"/></linearGradient></defs>
+    <rect width="329" height="92" fill="url(#g14sky)"/>
+    <circle cx="296" cy="20" r="14" fill="#FDE9C0" opacity="0.9"/>
+    <path d="M0,64 L70,44 L150,58 L230,42 L329,56 L329,92 L0,92 Z" fill="#7A6A45" opacity="0.8"/>
+    <path d="M0,80 L110,68 L220,76 L329,70 L329,92 L0,92 Z" fill="#5C5136"/>
+    <g><path d="M36,78 L58,58 L80,78 Z" fill="#8A5A2B"/><rect x="44" y="78" width="28" height="12" fill="#D9C29A"/>
+    <path d="M108,80 L128,62 L148,80 Z" fill="#6E4520"/><rect x="115" y="80" width="26" height="10" fill="#C8AE82"/>
+    <path d="M238,78 L260,58 L282,78 Z" fill="#8A5A2B"/><rect x="246" y="78" width="28" height="12" fill="#D9C29A"/></g>
+    <path d="M120,80 q3,-18 9,-24 q2,10 7,12 q7,-6 5,-16 q12,10 7,28 Z" fill="#D94F1E"/>
+    <path d="M127,80 q2,-10 5,-13 q4,6 7,7 q3,2 1,6 Z" fill="#F4C430"/>
+    <ellipse cx="140" cy="42" rx="20" ry="8" fill="#4A3A33" opacity="0.55"/>
+    <ellipse cx="168" cy="32" rx="15" ry="6" fill="#4A3A33" opacity="0.4"/>
+    <path d="M0,92 L0,88 Q100,82 210,87 T329,86 L329,92 Z" fill="#3A3222"/>`,
+  scene_15: `
+    <defs><linearGradient id="g15sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BFE0F2"/><stop offset="1" stop-color="#EAF3EC"/></linearGradient></defs>
+    <rect width="329" height="92" fill="url(#g15sky)"/>
+    <path d="M0,58 L60,38 L130,52 L210,34 L329,50 L329,92 L0,92 Z" fill="#7E9470" opacity="0.8"/>
+    <line x1="164" y1="8" x2="164" y2="66" stroke="#46525F" stroke-width="3.4"/>
+    <path d="M164,10 L226,16 L164,26 Z" fill="#F4C430"/>
+    <path d="M164,18 L214,21 L164,26 Z" fill="#1D4ED8"/>
+    <path d="M164,23 L200,24 L164,26 Z" fill="#B91C1C"/>
+    <g fill="#10233F"><circle cx="52" cy="64" r="8"/><path d="M40,88 a12,11 0 0 1 24,0 Z"/>
+    <circle cx="92" cy="60" r="9"/><path d="M78,88 a14,12 0 0 1 28,0 Z"/>
+    <circle cx="132" cy="66" r="8"/><path d="M120,90 a12,11 0 0 1 24,0 Z"/>
+    <circle cx="196" cy="64" r="8"/><path d="M184,88 a12,11 0 0 1 24,0 Z"/>
+    <circle cx="236" cy="60" r="9"/><path d="M222,88 a14,12 0 0 1 28,0 Z"/>
+    <circle cx="278" cy="66" r="8"/><path d="M266,90 a12,11 0 0 1 24,0 Z"/></g>
+    <g stroke="#10233F" stroke-width="4"><line x1="100" y1="70" x2="116" y2="52"/>
+    <line x1="228" y1="70" x2="212" y2="52"/></g>
+    <path d="M0,92 L0,88 Q110,82 220,87 T329,86 L329,92 Z" fill="#2E4A34"/>`,
 };
 
 export function sceneSvg(sceneKey, width, height) {

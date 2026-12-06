@@ -126,6 +126,7 @@ const dom = await page.evaluate(`(() => {
     briefFont: parseFloat(getComputedStyle(document.querySelector('.brief')).fontSize),
     pins, overflow,
     heroRibbons: all('.hero-ribbon'),
+    medIllus: all('.med-art'),
     cardClips: [...document.querySelectorAll('.hero-card,.med-card')].map((card) => {
       const foot = card.querySelector('.card-foot');
       const body = card.querySelector('.hero-body,.med-body');
@@ -171,8 +172,8 @@ check(
 );
 check(
   '8. footer + canvas boundary',
-  dom.utc && dom.utc.y >= 910 && dom.utc.bottom <= 945 &&
-    dom.datecheck && dom.datecheck.y >= 938 &&
+  dom.utc && dom.utc.y >= 918 && dom.utc.bottom <= 952 &&
+    dom.datecheck && dom.datecheck.y >= 946 &&
     dom.howsure && dom.howsure.bottom <= 1024 && dom.scrollH <= 1024,
   `utc y${dom.utc?.y}, datecheck y${dom.datecheck?.y}, howsure bottom ${dom.howsure?.bottom}, scrollH ${dom.scrollH}`,
 );
@@ -204,7 +205,8 @@ const tierBad = stories.filter(
 );
 check(
   '15. zero-clipping + ribbon alignment + 4-tier howSure',
-  clipBad.length === 0 && ribbonSpread <= 1 && tierBad.length === 0,
+  clipBad.length === 0 && ribbonSpread <= 1 && tierBad.length === 0 &&
+    dom.medIllus.length === 10 && dom.medIllus.every((m) => m.h >= 54),
   clipBad.length
     ? `clipped: ${clipBad.map((c) => c.id).join(',')}`
     : `13 cards unclipped, hero ribbon y spread ${ribbonSpread.toFixed(1)}px, tiers ${tierBad.length ? 'bad' : 'all 4-tier'}`,
