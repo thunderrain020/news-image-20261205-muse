@@ -6,307 +6,334 @@ import { renderMap } from './world-map.mjs';
 import { sceneSvg } from './scenes.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..');
 export const facts = JSON.parse(readFileSync(join(here, 'facts.json'), 'utf8'));
 
 export const TIER_COLORS = {
   CONFIRMED: '#15803D',
-  OFFICIAL: '#1E3A8A',
+  OFFICIAL: '#1D4ED8',
   REPORTED: '#B45309',
-  CLAIM: '#B91C1C',
+  CLAIM: '#7E22CE',
   FORECAST: '#0F766E',
 };
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const NAVY_PILLS = new Set([6, 7, 10, 11]);
+const esc = (s) =>
+  String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const byId = (id) => facts.stories.find((s) => s.id === id);
+const heroes = facts.stories.filter((s) => s.tier === 'hero');
+const mediums = facts.stories.filter((s) => s.tier === 'medium');
+const briefs = facts.stories.filter((s) => s.tier === 'brief');
+const pictured = facts.stories.filter((s) => s.tier !== 'brief');
+const regions = new Set(facts.stories.map((s) => s.region)).size;
+
+function badge(s) {
+  return `<div class="loc-badge"><span class="loc-num">${s.id}</span><span>${esc(s.badge)}</span></div>`;
+}
+function ribbon(s, cls) {
+  return `<div class="${cls}"><span class="sure-pill" style="background:${TIER_COLORS[s.howSure]}">${s.howSure}</span><span class="ribbon-stat">${esc(s.statPill)}</span></div>`;
+}
 
 function heroCard(s) {
   return `<article class="hero-card" data-id="${s.id}">
-    <div class="hero-illus">${sceneSvg(s.sceneKey, 328, 102)}
-      <span class="num-badge hero-badge">${s.id}</span>
-      <span class="stat-pill hero-pill">${esc(s.statPill)}</span></div>
+    <div class="hero-art">${sceneSvg(s.sceneKey, 329, 92)}${badge(s)}</div>
+    ${ribbon(s, 'hero-ribbon')}
     <div class="hero-body">
-      <div class="kicker hero-kicker">${esc(s.country)} · ${esc(s.beat)}</div>
-      <h2 class="headline hero-headline">${esc(s.headline)}</h2>
-      <p class="deck hero-deck">${esc(s.deck)}</p>
-      <p class="why-matters"><b>WHY IT MATTERS:</b> ${esc(s.whyItMatters)}</p>
+      <div class="kicker">${esc(s.country)} · ${esc(s.beat)}</div>
+      <h2 class="hero-headline">${esc(s.headline)}</h2>
+      <p class="hero-deck">${esc(s.deck)}</p>
+      <p class="why"><span class="why-label">WHY IT MATTERS:</span> ${esc(s.whyItMatters)}</p>
     </div>
-    <footer class="card-footer hero-footer"><span class="outlets">${esc(s.outlets)}</span>
-      <span class="how-sure" style="background:${TIER_COLORS[s.howSure]}">${s.howSure}</span></footer>
+    <div class="card-foot hero-foot">Sat 5 Dec · ${esc(s.outlets)}</div>
   </article>`;
 }
 
-function medCard(s) {
-  const pillBg = NAVY_PILLS.has(s.id) ? '#10233F' : '#991B1B';
+function mediumCard(s) {
   return `<article class="med-card" data-id="${s.id}">
-    <div class="med-illus">${sceneSvg(s.sceneKey, 194, 54)}
-      <span class="num-badge med-badge">${s.id}</span>
-      <span class="stat-pill med-pill" style="background:${pillBg}">${esc(s.statPill)}</span></div>
+    <div class="med-art">${sceneSvg(s.sceneKey, 194, 48)}${badge(s)}</div>
+    ${ribbon(s, 'med-ribbon')}
     <div class="med-body">
       <div class="kicker med-kicker">${esc(s.country)} · ${esc(s.beat)}</div>
-      <h3 class="headline med-headline">${esc(s.headline)}</h3>
-      <p class="deck med-deck">${esc(s.deck)}</p>
+      <h3 class="med-headline">${esc(s.headline)}</h3>
+      <p class="med-deck">${esc(s.deck)}</p>
     </div>
-    <footer class="card-footer med-footer"><span class="outlets med-outlets">${esc(s.outlets)}</span>
-      <span class="how-sure med-sure" style="background:${TIER_COLORS[s.howSure]}">${s.howSure}</span></footer>
+    <div class="card-foot med-foot">Sat 5 Dec · ${esc(s.outlets)}</div>
   </article>`;
 }
 
 function briefItem(s) {
-  return `<div class="brief-item" data-id="${s.id}"><span class="sq" style="color:${TIER_COLORS[s.howSure]}">■</span><span class="bnum">${s.id}</span> <b class="bplace">${esc(s.place)}</b> ${esc(s.deck)} <span class="bsrc">${esc(s.outlets)}</span></div>`;
+  return `<div class="brief" data-id="${s.id}"><span class="brief-sq" style="color:${TIER_COLORS[s.howSure]}">■</span><span class="brief-num">${s.id}</span><span class="brief-place">${esc(s.place)}</span><span class="brief-text">${esc(s.deck)} <span class="brief-src">(${esc(s.outlets)})</span></span></div>`;
 }
 
 export function buildHtml() {
-  const stories = facts.stories;
-  const heroes = stories.filter((s) => s.tier === 'hero');
-  const mediums = stories.filter((s) => s.tier === 'medium');
-  const briefs = stories.filter((s) => s.tier === 'brief');
-  const drawn = stories.filter((s) => s.id <= 13);
-  const regions = new Set(stories.map((s) => s.region)).size;
-  const kpis = facts.kpis.map((k) => `<div class="kpi-item" data-card="${k.cardId}">
-      <div class="kpi-top"><span class="kpi-figure">${esc(k.figure)}</span><span class="kpi-pin">${k.cardId}</span></div>
-      <div class="kpi-label">${esc(k.label)}</div></div>`).join('');
-  const pinKey = drawn.map((s) => `<div class="pin-key-item"><b>${s.id}</b> ${esc(s.place)}</div>`).join('');
-  const utc = facts.utcTimeline.map((u) => `<div class="utc-item"><b>${u.time}</b> ${esc(u.label)}</div>`).join('');
+  const kpiCells = facts.kpis
+    .map(
+      (k) => `<div class="kpi-cell" data-card="${k.cardId}">
+        <div class="kpi-top"><span class="kpi-figure">${esc(k.figure)}</span><span class="kpi-pin">${k.cardId}</span></div>
+        <div class="kpi-label">${esc(k.label)}</div></div>`,
+    )
+    .join('');
+  const utcItems = facts.utcTimeline
+    .map(
+      (t) =>
+        `<span class="utc-item"><b>${t.time}</b> ${esc(t.label)}</span>`,
+    )
+    .join('');
   const excluded = facts.dateCheck.excluded.map((e) => esc(e.text)).join(' · ');
-  const legend = Object.keys(TIER_COLORS).map((t) =>
-    `<span class="legend-item"><span style="color:${TIER_COLORS[t]}">■</span> ${t}${t === 'CONFIRMED' ? ' (2+ outlets)' : t === 'REPORTED' ? ' (1 outlet)' : ''}</span>`).join(' · ');
-
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  html,body{width:1024px;height:1024px;overflow:hidden;background:#F7F6F2;
-    font-family:Arial,Helvetica,"DejaVu Sans",sans-serif;color:#0F172A}
-  #band-masthead{height:76px;width:1024px}
-  .mast-navy{height:56px;background:#10233F;padding:4px 12px 2px}
-  .mast-top{height:15px;display:flex;justify-content:space-between;align-items:center}
-  .mast-left{font-size:10px;font-weight:bold;color:#F4C430;letter-spacing:0.08em}
-  .mast-right{font-size:9.5px;font-weight:bold;color:#E2E8F0;letter-spacing:0.04em}
-  .mast-title{height:35px;text-align:center;font-family:Georgia,"Times New Roman",serif;
-    font-size:34px;font-weight:bold;color:#FFFFFF;line-height:1.05;letter-spacing:-0.01em}
-  .subdeck{height:20px;background:#E9E4D8;border-bottom:1px solid #CBD5E1;display:flex;
-    align-items:center;justify-content:center;padding:0 12px;font-size:11px;font-weight:bold;
-    white-space:nowrap;overflow:hidden}
-  #band-kpi{height:56px;width:1024px;background:#162E52;border-bottom:2px solid #B91C1C;
-    display:grid;grid-template-columns:88px repeat(6,1fr)}
-  .kpi-head{border-right:1px solid rgba(255,255,255,0.22);display:flex;flex-direction:column;
-    align-items:center;justify-content:center}
-  .kpi-head .l1{font-size:10px;font-weight:bold;color:#F4C430;letter-spacing:0.06em}
-  .kpi-head .l2{font-size:9.5px;font-weight:bold;color:#FFFFFF;letter-spacing:0.04em}
-  .kpi-item{padding:4px 8px;border-right:1px solid rgba(255,255,255,0.16);
-    display:flex;flex-direction:column;justify-content:center;overflow:hidden}
-  .kpi-item:last-child{border-right:none}
-  .kpi-top{display:flex;align-items:center;gap:5px}
-  .kpi-figure{font-size:23px;font-weight:800;color:#FFFFFF;line-height:1;letter-spacing:-0.02em;white-space:nowrap}
-  .kpi-pin{width:14px;height:14px;border-radius:50%;background:#F4C430;color:#10233F;
-    font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
-  .kpi-label{font-size:9.2px;color:#E2E8F0;line-height:1.15;margin-top:2px;overflow:hidden}
-  #band-heroes{height:254px;width:1004px;margin:6px 10px 0;display:grid;
-    grid-template-columns:repeat(3,1fr);gap:8px}
-  .hero-card{background:#FFFFFF;border:1px solid #94A3B8;border-top:3px solid #10233F;
-    display:flex;flex-direction:column;overflow:hidden}
-  .hero-illus{height:102px;position:relative;border-bottom:1px solid #CBD5E1;flex:none}
-  .hero-illus svg,.med-illus svg{display:block}
-  .num-badge{position:absolute;border-radius:50%;background:#10233F;color:#FFFFFF;
-    font-weight:bold;display:flex;align-items:center;justify-content:center}
-  .hero-badge{width:20px;height:20px;top:5px;left:6px;border:1.5px solid #FFFFFF;font-size:11px}
-  .stat-pill{position:absolute;color:#FFFFFF;font-weight:bold;text-transform:uppercase;
-    border-radius:2px;white-space:nowrap}
-  .hero-pill{top:5px;right:6px;background:#B91C1C;font-size:10.5px;padding:2px 7px}
-  .hero-body{padding:5px 8px 3px;flex:1;display:flex;flex-direction:column;overflow:hidden}
-  .kicker{font-weight:bold;text-transform:uppercase;color:#991B1B;line-height:1.15;white-space:nowrap;overflow:hidden}
-  .hero-kicker{font-size:9.5px}
-  .headline{font-family:Georgia,"Times New Roman",serif;font-weight:bold;color:#0F172A;overflow:hidden}
-  .hero-headline{font-size:17.5px;line-height:1.12;margin:2px 0 3px}
-  .deck{color:#1E293B;overflow:hidden}
-  .hero-deck{font-size:11px;line-height:1.22}
-  .why-matters{margin-top:auto;padding-top:4px;border-top:1px solid #E2E8F0;
-    font-size:9.8px;line-height:1.2;color:#0F172A;overflow:hidden}
-  .why-matters b{color:#10233F}
-  .card-footer{display:flex;justify-content:space-between;align-items:center;flex:none}
-  .hero-footer{height:19px;padding:0 8px 3px}
-  .outlets{font-size:9px;font-weight:bold;color:#475569;white-space:nowrap}
-  .how-sure{padding:1.5px 6px;font-size:8.8px;font-weight:bold;text-transform:uppercase;
-    color:#FFFFFF;border-radius:2px;white-space:nowrap}
-  #band-medium{height:282px;width:1004px;margin:6px 10px 0;display:grid;
-    grid-template-columns:repeat(5,1fr);grid-template-rows:138px 138px;gap:6px}
-  .med-card{background:#FFFFFF;border:1px solid #94A3B8;display:flex;flex-direction:column;overflow:hidden}
-  .med-illus{height:54px;position:relative;border-bottom:1px solid #CBD5E1;flex:none}
-  .med-badge{width:17px;height:17px;top:4px;left:4px;border:1px solid #FFFFFF;font-size:9.5px}
-  .med-pill{top:4px;right:4px;font-size:9.2px;padding:1.5px 5px}
-  .med-body{padding:4px 6px 2px;flex:1;display:flex;flex-direction:column;overflow:hidden}
-  .med-kicker{font-size:8.5px}
-  .med-headline{font-size:12.2px;line-height:1.1;margin:1.5px 0 2px}
-  .med-deck{font-size:9.7px;line-height:1.16}
-  .med-footer{height:15px;padding:0 6px 2px}
-  .med-outlets{font-size:8.2px}
-  .med-sure{padding:1px 4.5px;font-size:7.8px}
-  #band-bottom{height:240px;width:1004px;margin:6px 10px 0;display:grid;
-    grid-template-columns:296px 1fr;gap:10px}
-  #map-box{background:#FFFFFF;border:1px solid #94A3B8;padding:6px 8px;
-    display:flex;flex-direction:column;overflow:hidden}
-  .map-head{height:15px;display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
-  .map-title{font-size:10.2px;font-weight:bold;color:#10233F}
-  .map-sub{font-size:8.2px;font-weight:bold;color:#64748B}
-  .pin-key{margin-top:4px;display:grid;grid-template-columns:1fr 1fr;column-gap:6px;row-gap:0}
-  .pin-key-item{font-size:8.4px;line-height:1.12;color:#1E293B;white-space:nowrap;overflow:hidden}
-  .pin-key-item b{color:#991B1B}
-  #briefs-box{background:#FFFFFF;border:1px solid #94A3B8;padding:6px 8px;
-    display:flex;flex-direction:column;overflow:hidden}
-  .briefs-head{height:17px;border-bottom:1.5px solid #10233F;margin-bottom:4px;
-    display:flex;justify-content:space-between;align-items:baseline}
-  .briefs-title{font-size:11.2px;font-weight:bold;color:#10233F}
-  .briefs-sub{font-size:8.8px;font-weight:bold;color:#64748B}
-  .brief-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
-  .brief-item{height:18.2px;display:flex;align-items:baseline;white-space:nowrap;overflow:hidden;
-    font-size:11.5px;font-weight:500;word-spacing:0.35px;color:#111827}
-  .brief-item .sq{font-size:8px;margin-right:3px}
-  .bnum{font-weight:bold;color:#991B1B;margin-right:4px}
-  .bplace{font-weight:bold;color:#0F172A;margin-right:5px}
-  .bsrc{font-size:9.5px;color:#475569;margin-left:5px}
-  #band-utc{height:26px;width:1004px;margin:4px 10px 0;background:#FFFFFF;
-    border:1px solid #94A3B8;display:flex;overflow:hidden}
-  .utc-pill{width:104px;height:100%;background:#10233F;color:#F4C430;font-size:9.5px;
-    font-weight:bold;display:flex;align-items:center;justify-content:center;flex:none}
-  .utc-items{flex:1;display:grid;grid-template-columns:repeat(5,1fr);padding:0 8px;
-    gap:6px;align-items:center}
-  .utc-item{font-size:9.8px;font-weight:500;color:#0F172A;white-space:nowrap;overflow:hidden;
-    border-left:1px solid #E2E8F0;padding-left:6px}
-  .utc-item:first-child{border-left:none;padding-left:0}
-  .utc-item b{color:#B91C1C;font-size:10px}
-  #band-footer{height:58px;width:1004px;margin:4px 10px 0}
-  #date-check{height:38px;background:#FEF2F2;border:1.5px solid #B91C1C;padding:3px 8px;
-    display:flex;flex-direction:column;justify-content:center;gap:1px;overflow:hidden}
-  .dc-row{font-size:9.8px;color:#111827;line-height:1.25;white-space:nowrap;overflow:hidden}
-  #legend-bar{height:18px;margin-top:2px;background:#10233F;padding:0 8px;display:flex;
-    align-items:center;justify-content:space-between;font-size:8.8px;color:#F8FAFC;
-    white-space:nowrap;overflow:hidden}
-  </style></head><body>
-  <header id="band-masthead">
-    <div class="mast-navy">
-      <div class="mast-top"><span class="mast-left">THE WORLD IN ONE DAY</span>
-      <span class="mast-right" id="mast-count">${stories.length} DATED STORIES · ${regions} REGIONS · 13 DRAWN SCENES · EVERY STORY SOURCED</span></div>
-      <div class="mast-title">${esc(facts.date.fullDate)}</div>
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>${esc(facts.date.fullDate)} — The World in One Day</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { width:1024px; height:1024px; overflow:hidden; background:#F3EFE6;
+    font-family:"Liberation Sans","Noto Sans",Arial,Helvetica,sans-serif; color:#0F172A; }
+  .serif { font-family:"Liberation Serif","Noto Serif",Georgia,"Times New Roman",serif; }
+  #band-masthead { height:76px; background:#10233F; color:#FFFFFF; }
+  .mast-main { height:59px; display:flex; justify-content:space-between; align-items:center; padding:0 14px; }
+  .mast-title { font-family:"Liberation Serif","Noto Serif",Georgia,"Times New Roman",serif;
+    font-size:46px; font-weight:bold; line-height:0.96; letter-spacing:-0.02em; color:#FFFFFF; white-space:nowrap; }
+  .mast-right { text-align:right; }
+  .mast-stories { font-size:18px; font-weight:800; color:#FFFFFF; line-height:1.1; }
+  .mast-meta { font-size:8.5px; font-weight:bold; color:#CBD5E1; letter-spacing:0.04em; white-space:nowrap; }
+  .subdeck { height:17px; border-top:1px solid rgba(255,255,255,0.16); display:flex; align-items:center;
+    padding:0 14px; font-size:10.5px; font-weight:bold; color:#F8FAFC; white-space:nowrap; overflow:hidden; }
+  #band-kpi { height:54px; margin:4px 10px 0; width:1004px; background:#FAF7F0;
+    border:1px solid #C8C2B4; border-top:2.5px solid #B91C1C; border-radius:3px;
+    display:grid; grid-template-columns:82px repeat(6, 1fr); }
+  .kpi-title { background:#B91C1C; color:#FFFFFF; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; font-size:10px; font-weight:800;
+    line-height:1.2; text-transform:uppercase; letter-spacing:0.05em; }
+  .kpi-cell { border-left:1px solid #DDD6C7; padding:4px 7px; }
+  .kpi-top { display:flex; justify-content:space-between; align-items:flex-start; }
+  .kpi-figure { font-size:25px; font-weight:800; color:#0F172A; line-height:1; letter-spacing:-0.03em; }
+  .kpi-pin { width:15px; height:15px; border-radius:50%; background:#10233F; color:#FFFFFF;
+    font-size:9px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .kpi-label { font-size:9.2px; color:#334155; line-height:1.15; margin-top:3px; }
+  #band-heroes { margin:5px 10px 0; width:1004px; height:248px; display:grid;
+    grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .hero-card, .med-card { background:#FBF9F4; border:1px solid #C8C2B4; border-radius:3px;
+    overflow:hidden; display:flex; flex-direction:column; }
+  .hero-art, .med-art { position:relative; }
+  .hero-art { height:92px; } .med-art { height:48px; }
+  .loc-badge { position:absolute; top:5px; left:5px; background:rgba(16,35,63,0.92); color:#FFFFFF;
+    border-radius:2px; padding:2px 6px 2px 3px; display:inline-flex; align-items:center; gap:4px;
+    font-size:9px; font-weight:800; letter-spacing:0.05em; }
+  .loc-num { width:14px; height:14px; border-radius:50%; background:#FFFFFF; color:#10233F;
+    font-size:9px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .hero-ribbon, .med-ribbon { background:#10233F; padding:0 6px; display:flex;
+    justify-content:space-between; align-items:center; }
+  .hero-ribbon { height:21px; } .med-ribbon { height:17px; }
+  .sure-pill { color:#FFFFFF; font-weight:800; border-radius:2px; padding:1px 5px; letter-spacing:0.04em; }
+  .hero-ribbon .sure-pill { font-size:8.5px; } .med-ribbon .sure-pill { font-size:7.5px; }
+  .ribbon-stat { color:#F4C430; font-weight:800; text-transform:uppercase; white-space:nowrap; }
+  .hero-ribbon .ribbon-stat { font-size:11px; } .med-ribbon .ribbon-stat { font-size:9.2px; }
+  .hero-body { padding:6px 9px 0; flex:1; }
+  .kicker { font-size:9px; font-weight:800; letter-spacing:0.09em; color:#B91C1C; }
+  .hero-headline { font-family:"Liberation Serif","Noto Serif",Georgia,"Times New Roman",serif;
+    font-size:21px; font-weight:bold; line-height:1.08; color:#0F172A; margin-top:2px; }
+  .hero-deck { font-size:11px; line-height:1.24; color:#1E293B; margin-top:4px; }
+  .why { font-size:10px; line-height:1.20; color:#1E293B; margin-top:5px;
+    border-top:1px solid #DDD6C7; padding-top:4px; }
+  .why-label { font-weight:800; color:#B91C1C; }
+  .card-foot { color:#475569; border-top:1px solid #E7E1D2; }
+  .hero-foot { font-size:8.5px; padding:3px 9px 4px; }
+  #band-medium { margin:5px 10px 0; width:1004px; height:278px; display:grid;
+    grid-template-columns:repeat(5, 1fr); grid-template-rows:136px 136px; gap:6px 8px; }
+  .med-body { padding:4px 7px 0; flex:1; }
+  .med-kicker { font-size:7.8px; }
+  .med-headline { font-family:"Liberation Serif","Noto Serif",Georgia,"Times New Roman",serif;
+    font-size:13.8px; font-weight:bold; line-height:1.09; color:#0F172A; margin-top:1px; }
+  .med-deck { font-size:9.8px; line-height:1.18; color:#1E293B; margin-top:2px; }
+  .med-foot { font-size:7.8px; padding:2px 7px 3px; }
+  #band-bottom { margin:5px 10px 0; width:1004px; height:236px; display:grid;
+    grid-template-columns:296px 700px; gap:8px; }
+  #map-box, #briefs-box { background:#FBF9F4; border:1px solid #C8C2B4; border-radius:3px; }
+  #map-box { padding:5px 8px; }
+  .map-head { font-size:10px; font-weight:800; letter-spacing:0.08em; color:#10233F;
+    display:flex; justify-content:space-between; margin-bottom:1px; }
+  .map-head .map-note { color:#B91C1C; }
+  #briefs-box { padding:7px 10px; }
+  .briefs-head { font-size:10px; font-weight:800; letter-spacing:0.08em; color:#10233F;
+    display:flex; justify-content:space-between; margin-bottom:4px; }
+  .briefs-head .briefs-note { color:#B91C1C; }
+  .briefs-cols { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+  .brief { display:flex; align-items:baseline; height:18.6px; white-space:nowrap; overflow:hidden;
+    font-size:11.3px; font-weight:400; color:#111827; }
+  .brief-sq { font-size:9px; margin-right:4px; }
+  .brief-num { font-weight:800; color:#B91C1C; margin-right:5px; }
+  .brief-place { font-weight:800; color:#0F172A; margin-right:5px; }
+  .brief-src { color:#64748B; }
+  #band-utc { height:24px; margin:4px 10px 0; width:1004px; background:#FBF9F4;
+    border:1px solid #C8C2B4; border-left:3px solid #10233F; border-radius:3px;
+    display:flex; align-items:center; padding:0 10px; gap:14px; white-space:nowrap; overflow:hidden; }
+  .utc-title { background:#10233F; color:#FFFFFF; font-size:9px; font-weight:800;
+    letter-spacing:0.06em; padding:2px 7px; border-radius:2px; }
+  .utc-item { font-size:10px; color:#1E293B; }
+  .utc-item b { color:#B91C1C; }
+  #band-datecheck { height:54px; margin:4px 10px 0; width:1004px; background:#FFFDF9;
+    border:1.5px solid #B91C1C; border-radius:3px; padding:5px 10px; }
+  .dc-row { display:flex; align-items:baseline; gap:8px; white-space:nowrap; overflow:hidden;
+    font-size:10px; line-height:1.45; color:#1E293B; }
+  .dc-badge { background:#B91C1C; color:#FFFFFF; font-size:9px; font-weight:800;
+    letter-spacing:0.06em; padding:1px 6px; border-radius:2px; }
+  .dc-row b { color:#991B1B; }
+  #band-howsure { height:22px; margin:3px 10px 2px; width:1004px; background:#FBF9F4;
+    border:1px solid #C8C2B4; border-radius:3px; display:flex; align-items:center;
+    padding:0 10px; gap:10px; white-space:nowrap; overflow:hidden; font-size:9.5px; color:#334155; }
+  .hs-title { font-weight:800; letter-spacing:0.06em; color:#10233F; }
+  .hs-pill { color:#FFFFFF; font-weight:800; font-size:8px; border-radius:2px; padding:1px 5px; }
+  .hs-right { margin-left:auto; font-style:italic; }
+</style></head><body>
+<header id="band-masthead">
+  <div class="mast-main">
+    <div class="mast-title">${esc(facts.date.fullDate)}</div>
+    <div class="mast-right">
+      <div class="mast-stories">${facts.stories.length} stories</div>
+      <div class="mast-meta">${regions} REGIONS · ${pictured.length} PICTURED · ALL DATED 5 DEC · TIMES UTC</div>
     </div>
-    <div class="subdeck">${esc(facts.subdeck)}</div>
-  </header>
-  <section id="band-kpi">
-    <div class="kpi-head"><span class="l1">SATURDAY</span><span class="l2">IN NUMBERS</span></div>
-    ${kpis}
-  </section>
-  <section id="band-heroes">${heroes.map(heroCard).join('')}</section>
-  <section id="band-medium">${mediums.map(medCard).join('')}</section>
-  <section id="band-bottom">
-    <div id="map-box">
-      <div class="map-head"><span class="map-title">THE DAY ON THE MAP</span>
-      <span class="map-sub">PINS = DRAWN STORIES 1-13</span></div>
-      ${renderMap(drawn)}
-      <div class="pin-key">${pinKey}</div>
+  </div>
+  <div class="subdeck">${esc(facts.subdeck)}</div>
+</header>
+<section id="band-kpi">
+  <div class="kpi-title"><span>Saturday</span><span>in numbers</span></div>
+  ${kpiCells}
+</section>
+<section id="band-heroes">${heroes.map(heroCard).join('')}</section>
+<section id="band-medium">${mediums.map(mediumCard).join('')}</section>
+<section id="band-bottom">
+  <div id="map-box">
+    <div class="map-head"><span>WHERE IT HAPPENED</span><span class="map-note">1-3 TOP STORIES</span></div>
+    ${renderMap(pictured)}
+  </div>
+  <div id="briefs-box">
+    <div class="briefs-head"><span>MORE OF SATURDAY</span><span class="briefs-note">■ = HOW SURE</span></div>
+    <div class="briefs-cols">
+      <div class="brief-col">${briefs.slice(0, 11).map(briefItem).join('')}</div>
+      <div class="brief-col">${briefs.slice(11).map(briefItem).join('')}</div>
     </div>
-    <div id="briefs-box">
-      <div class="briefs-head"><span class="briefs-title">ALSO ON SATURDAY 5 DECEMBER</span>
-      <span class="briefs-sub">22 MORE DATED STORIES · PLACE · OUTLET · STATUS</span></div>
-      <div class="brief-cols">
-        <div class="brief-col">${briefs.slice(0, 11).map(briefItem).join('')}</div>
-        <div class="brief-col">${briefs.slice(11).map(briefItem).join('')}</div>
-      </div>
-    </div>
-  </section>
-  <section id="band-utc"><div class="utc-pill">THE DAY IN UTC</div>
-    <div class="utc-items">${utc}</div></section>
-  <footer id="band-footer">
-    <div id="date-check">
-      <div class="dc-row"><b style="color:#991B1B">DATE CHECK — EXCLUDED (NOT 5 DEC):</b> ${excluded}</div>
-      <div class="dc-row"><b style="color:#1E3A8A">Carried over (5 Dec updates):</b> ${esc(facts.dateCheck.carriedOver)}</div>
-    </div>
-    <div id="legend-bar"><span>Every story above happened or was first reported on Saturday 5 December 2026 (any time zone). Drawn scenes, not photographs.</span>
-    <span>${legend}</span></div>
-  </footer>
-  </body></html>`;
+  </div>
+</section>
+<section id="band-utc"><span class="utc-title">THE DAY IN UTC</span>${utcItems}</section>
+<section id="band-datecheck">
+  <div class="dc-row"><span class="dc-badge">DATE CHECK</span><span>All ${facts.stories.length} stories happened or were first reported on ${esc(facts.date.fullDate)} (UTC); each names its source.</span></div>
+  <div class="dc-row"><span><b>Excluded (not 5 Dec):</b> ${excluded}</span></div>
+  <div class="dc-row"><span><b>Carried over (5 Dec updates):</b> ${esc(facts.dateCheck.carriedOver)}</span></div>
+</section>
+<footer id="band-howsure">
+  <span class="hs-title">HOW SURE</span>
+  <span><span class="hs-pill" style="background:${TIER_COLORS.OFFICIAL}">OFFICIAL</span> an authority's own word</span>
+  <span><span class="hs-pill" style="background:${TIER_COLORS.CONFIRMED}">CONFIRMED</span> two or more outlets</span>
+  <span><span class="hs-pill" style="background:${TIER_COLORS.REPORTED}">REPORTED</span> one outlet</span>
+  <span><span class="hs-pill" style="background:${TIER_COLORS.CLAIM}">CLAIM</span> one side, unverified</span>
+  <span class="hs-right">Pictures are drawn scenes, not photos.</span>
+</footer>
+</body></html>`;
 }
 
-function chromeBinary() {
-  const candidates = [
-    process.env.CHROME_BIN,
-    join(process.env.HOME, '.cache/ms-playwright/chromium_headless_shell-1148/chrome-linux/headless_shell'),
-    join(process.env.HOME, '.cache/ms-playwright/chromium-1148/chrome-linux/chrome'),
-  ].filter(Boolean);
-  const found = candidates.find((c) => existsSync(c));
-  if (!found) throw new Error('no chrome binary found');
-  return found;
-}
+const CHROME_CANDIDATES = [
+  process.env.CHROME_BIN,
+  `${process.env.HOME}/.cache/ms-playwright/chromium_headless_shell-1148/chrome-linux/headless_shell`,
+  `${process.env.HOME}/.cache/ms-playwright/chromium-1148/chrome-linux/chrome`,
+].filter(Boolean);
 
-export async function openPage(html) {
-  const port = 9300 + Math.floor(Math.random() * 400);
-  const proc = spawn(chromeBinary(), [
-    '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
-    `--remote-debugging-port=${port}`, '--window-size=1024,1024', 'about:blank',
-  ], { stdio: 'ignore' });
-  let wsUrl = null;
-  for (let i = 0; i < 60 && !wsUrl; i++) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${port}/json/list`);
-      const tabs = await res.json();
-      wsUrl = tabs.find((t) => t.type === 'page')?.webSocketDebuggerUrl;
-    } catch { /* chrome not up yet */ }
-    if (!wsUrl) await new Promise((r) => setTimeout(r, 200));
-  }
-  if (!wsUrl) { proc.kill(); throw new Error('chrome debugging port never came up'); }
+export async function openPage() {
+  const chrome = CHROME_CANDIDATES.find((p) => existsSync(p));
+  if (!chrome) throw new Error('no Chromium binary found');
+  const pagePath = join(here, 'page.html');
+  writeFileSync(pagePath, buildHtml());
+  const proc = spawn(
+    chrome,
+    [
+      '--headless',
+      '--disable-gpu',
+      '--no-sandbox',
+      '--hide-scrollbars',
+      '--force-device-scale-factor=1',
+      '--window-size=1024,1024',
+      '--remote-debugging-port=0',
+      `--user-data-dir=/tmp/news-chrome-${process.pid}`,
+      `file://${pagePath}`,
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  const wsUrl = await new Promise((resolve, reject) => {
+    let buf = '';
+    const timer = setTimeout(() => reject(new Error('chrome start timeout')), 20000);
+    proc.stderr.on('data', (d) => {
+      buf += d;
+      const m = buf.match(/DevTools listening on (ws:\/\/\S+)/);
+      if (m) {
+        clearTimeout(timer);
+        resolve(m[1]);
+      }
+    });
+    proc.on('exit', () => reject(new Error(`chrome exited: ${buf.slice(-400)}`)));
+  });
   const ws = new WebSocket(wsUrl);
-  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
-  let seq = 0;
+  await new Promise((resolve, reject) => {
+    ws.onopen = resolve;
+    ws.onerror = reject;
+  });
+  let nextId = 1;
   const pending = new Map();
   ws.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
     if (msg.id && pending.has(msg.id)) {
-      const { resolve, reject } = pending.get(msg.id);
+      pending.get(msg.id)(msg);
       pending.delete(msg.id);
-      if (msg.error) reject(new Error(JSON.stringify(msg.error)));
-      else resolve(msg.result);
     }
   };
-  const send = (method, params = {}) => new Promise((resolve, reject) => {
-    const id = ++seq;
-    pending.set(id, { resolve, reject });
-    ws.send(JSON.stringify({ id, method, params }));
+  const send = (method, params = {}, sessionId) =>
+    new Promise((resolve) => {
+      const id = nextId++;
+      pending.set(id, resolve);
+      ws.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+  const targets = await send('Target.getTargets');
+  const page = targets.result.targetInfos.find((t) => t.type === 'page');
+  const attached = await send('Target.attachToTarget', {
+    targetId: page.targetId,
+    flatten: true,
   });
-  await send('Page.enable');
-  await send('Emulation.setDeviceMetricsOverride', {
-    width: 1024, height: 1024, deviceScaleFactor: 1, mobile: false,
-  });
-  const pagePath = join(here, 'page.html');
-  writeFileSync(pagePath, html);
-  await send('Page.navigate', { url: `file://${pagePath}` });
-  await new Promise((r) => setTimeout(r, 900));
+  const sessionId = attached.result.sessionId;
+  await send('Page.enable', {}, sessionId);
+  await send(
+    'Emulation.setDeviceMetricsOverride',
+    { width: 1024, height: 1024, deviceScaleFactor: 1, mobile: false },
+    sessionId,
+  );
+  await new Promise((r) => setTimeout(r, 600));
   return {
     async evaluate(expression) {
-      const res = await send('Runtime.evaluate', {
-        expression, returnByValue: true, awaitPromise: true,
-      });
-      if (res.exceptionDetails) throw new Error(JSON.stringify(res.exceptionDetails));
-      return res.result.value;
+      const res = await send(
+        'Runtime.evaluate',
+        { expression, returnByValue: true },
+        sessionId,
+      );
+      if (res.result?.exceptionDetails) {
+        throw new Error(JSON.stringify(res.result.exceptionDetails).slice(0, 500));
+      }
+      return res.result.result.value;
     },
     async screenshot() {
-      const res = await send('Page.captureScreenshot', {
-        format: 'png', captureBeyondViewport: false,
-        clip: { x: 0, y: 0, width: 1024, height: 1024, scale: 1 },
-      });
-      return Buffer.from(res.data, 'base64');
+      const res = await send(
+        'Page.captureScreenshot',
+        { format: 'png', clip: { x: 0, y: 0, width: 1024, height: 1024, scale: 1 } },
+        sessionId,
+      );
+      return Buffer.from(res.result.data, 'base64');
     },
-    close() { try { ws.close(); } catch { /* already closed */ } proc.kill(); },
+    close() {
+      ws.close();
+      proc.kill();
+    },
   };
-}
-
-async function main() {
-  const page = await openPage(buildHtml());
-  try {
-    const png = await page.screenshot();
-    const out = join(here, '..', 'entry.png');
-    writeFileSync(out, png);
-    console.log(`entry.png ${png.length} bytes`);
-  } finally {
-    page.close();
-  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main().catch((err) => { console.error(err); process.exit(1); });
+  const page = await openPage();
+  const png = await page.screenshot();
+  writeFileSync(join(root, 'entry.png'), png);
+  page.close();
+  console.log(`entry.png written: ${png.length} bytes`);
 }

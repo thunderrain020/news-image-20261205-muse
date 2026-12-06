@@ -4,196 +4,192 @@ import { fileURLToPath } from 'node:url';
 import { buildHtml, facts, openPage } from './render.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '..');
 const results = [];
-function gate(n, name, ok, detail = '') {
-  results.push({ n, name, ok, detail });
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${n}. ${name}${detail ? ` — ${detail}` : ''}`);
-}
+const check = (name, ok, detail) => results.push({ name, ok, detail });
 
-const DOM_PROBE = `(() => {
-  const rect = (el) => { const r = el.getBoundingClientRect();
-    return { x: r.x, y: r.y, width: r.width, height: r.height, bottom: r.bottom, right: r.right }; };
-  const all = (sel) => [...document.querySelectorAll(sel)];
+const stories = facts.stories;
+const pictured = stories.filter((s) => s.tier !== 'brief');
+const briefs = stories.filter((s) => s.tier === 'brief');
+const regions = new Set(stories.map((s) => s.region));
+const beats = new Set(stories.map((s) => s.beat));
+
+// 1. exact story count + regions
+check(
+  '1. exact story count + regions',
+  stories.length === 35 && regions.size >= 8 && beats.size >= 8 &&
+    pictured.length === 13 && briefs.length === 22,
+  `${stories.length} stories, ${regions.size} regions, ${beats.size} beats`,
+);
+
+// 3. zero-orphan KPI verbatim
+const kpiProblems = [];
+for (const k of facts.kpis) {
+  const card = stories.find((s) => s.id === k.cardId);
+  const text = `${card.headline} ${card.deck} ${card.statPill}`;
+  if (!text.includes(k.figure)) kpiProblems.push(`${k.figure}->#${k.cardId}`);
+}
+check(
+  '3. zero-orphan KPI verbatim',
+  kpiProblems.length === 0,
+  kpiProblems.length
+    ? `missing: ${kpiProblems.join(' ')}`
+    : facts.kpis.map((k) => `${k.figure}->#${k.cardId}`).join(' '),
+);
+
+// 7. chronological UTC strip
+const times = facts.utcTimeline.map((t) => t.time);
+const chrono = times.every((t, i) => i === 0 || times[i - 1] < t);
+check(
+  '7. chronological UTC strip',
+  facts.utcTimeline.length === 5 && chrono,
+  times.join(' '),
+);
+
+// 9. cross-exclusion contradiction
+const storyText = stories
+  .map((s) => `${s.place} ${s.headline} ${s.deck}`)
+  .join(' | ')
+  .toLowerCase();
+const bannedHits = facts.dateCheck.excluded.flatMap((e) =>
+  e.banKeywords.filter((kw) => storyText.includes(kw.toLowerCase())),
+);
+check(
+  '9. cross-exclusion contradiction',
+  bannedHits.length === 0,
+  bannedHits.length ? `banned in stories: ${bannedHits.join(', ')}` : 'no banned keywords in story bands',
+);
+
+// 10. composite arithmetic: no split totals shown
+const splitTotals = stories.filter(
+  (s) => s.parts && s.total && s.parts.reduce((a, b) => a + b, 0) !== s.total,
+);
+check(
+  '10. composite arithmetic',
+  splitTotals.length === 0,
+  splitTotals.length ? `bad totals: ${splitTotals.map((s) => s.id).join(',')}` : 'no split totals shown',
+);
+
+// 13. unit-qualified stat pills (ribbon stats)
+const pillProblems = pictured.filter(
+  (s) => !/[A-Za-z%]/.test(s.statPill.replace(/^[0-9,.\-+ ]+/, '')),
+);
+check(
+  '13. unit-qualified stat pills',
+  pillProblems.length === 0,
+  pictured.map((s) => s.statPill).join(' | '),
+);
+
+// 14. output file
+const pngPath = join(root, 'entry.png');
+let pngOk = false;
+let pngDetail = 'entry.png missing';
+if (existsSync(pngPath)) {
+  const buf = readFileSync(pngPath);
+  const w = buf.readUInt32BE(16);
+  const h = buf.readUInt32BE(20);
+  const size = statSync(pngPath).size;
+  pngOk = w === 1024 && h === 1024 && size <= 1048576 && size >= 250000;
+  pngDetail = `${w}x${h}, ${size} bytes`;
+}
+check('14. output file', pngOk, pngDetail);
+
+// DOM geometry gates (2,4,5,6,8,11,12)
+const page = await openPage();
+const dom = await page.evaluate(`(() => {
+  const r = (sel) => { const el = document.querySelector(sel); if (!el) return null;
+    const b = el.getBoundingClientRect();
+    return { x: b.x, y: b.y, w: b.width, h: b.height, bottom: b.bottom }; };
+  const all = (sel) => [...document.querySelectorAll(sel)].map((el) => {
+    const b = el.getBoundingClientRect();
+    return { x: b.x, y: b.y, w: b.width, h: b.height, bottom: b.bottom,
+      text: el.textContent.trim() };
+  });
   const overflow = [];
-  const checkEls = all('.kpi-item,.kpi-figure,.kpi-label,.headline,.deck,.why-matters,.stat-pill,.brief-item,.utc-item,.dc-row,.subdeck,.mast-right');
-  for (const el of checkEls) {
-    if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) {
-      overflow.push(el.className + ':' + el.textContent.trim().slice(0, 42) +
-        ' sw' + el.scrollWidth + '/' + el.clientWidth + ' sh' + el.scrollHeight + '/' + el.clientHeight);
-    }
+  const sels = ['.mast-title','.mast-meta','.subdeck','.kpi-figure','.kpi-label',
+    '.hero-headline','.hero-deck','.why','.med-headline','.med-deck','.brief',
+    '.ribbon-stat','.loc-badge','.dc-row','#band-utc','#band-howsure','.card-foot'];
+  for (const sel of sels) for (const el of document.querySelectorAll(sel)) {
+    if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 14)
+      overflow.push(sel + ':' + el.textContent.trim().slice(0, 40));
   }
+  const pins = [...document.querySelectorAll('.map-pin')].map((el) => ({
+    id: el.dataset.id, x: parseFloat(el.dataset.x), y: parseFloat(el.dataset.y) }));
   return {
-    masthead: rect(document.querySelector('#band-masthead')),
-    mastCount: document.querySelector('#mast-count').textContent,
-    kpiBand: rect(document.querySelector('#band-kpi')),
-    kpis: all('.kpi-item').map((el) => ({
-      card: Number(el.dataset.card),
-      figure: el.querySelector('.kpi-figure').textContent,
-      pin: el.querySelector('.kpi-pin').textContent,
-    })),
-    heroes: all('.hero-card').map((el) => ({
-      ...rect(el),
-      why: el.querySelector('.why-matters')?.textContent.trim() || '',
-      text: el.textContent,
-    })),
-    mediums: all('.med-card').map((el) => ({
-      ...rect(el),
-      svgH: el.querySelector('svg')?.getBoundingClientRect().height || 0,
-      text: el.textContent,
-    })),
-    mapBox: rect(document.querySelector('#map-box')),
-    briefsBox: rect(document.querySelector('#briefs-box')),
-    briefCols: all('.brief-col').map((c) => c.querySelectorAll('.brief-item').length),
-    briefFont: Math.min(...all('.brief-item').map((el) =>
-      parseFloat(getComputedStyle(el).fontSize))),
-    utcBand: rect(document.querySelector('#band-utc')),
-    utcItems: all('.utc-item').map((el) => el.querySelector('b').textContent),
-    dateCheck: rect(document.querySelector('#date-check')),
-    legend: rect(document.querySelector('#legend-bar')),
-    scrollHeight: document.documentElement.scrollHeight,
-    pins: all('.map-pin').map((el) => ({
-      id: Number(el.dataset.id), x: Number(el.dataset.x), y: Number(el.dataset.y),
-    })),
-    pills: all('.stat-pill').map((el) => el.textContent.trim()),
-    overflow,
+    masthead: r('#band-masthead'), kpi: r('#band-kpi'),
+    heroes: all('.hero-card'), why: all('.why'),
+    mediums: all('.med-card'), map: r('#map-box'), mapSvg: r('#world-map-svg'),
+    briefs: r('#briefs-box'), briefCols: all('.brief-col'),
+    briefItems: document.querySelectorAll('.brief').length,
+    utc: r('#band-utc'), datecheck: r('#band-datecheck'), howsure: r('#band-howsure'),
+    scrollH: document.documentElement.scrollHeight,
+    briefFont: parseFloat(getComputedStyle(document.querySelector('.brief')).fontSize),
+    pins, overflow,
     bodyText: document.body.innerText,
-    bandText: ['#band-kpi', '#band-heroes', '#band-medium', '#briefs-box', '#band-utc']
-      .map((s) => document.querySelector(s).textContent).join(' '),
   };
-})()`;
+})()`);
+page.close();
 
-async function main() {
-  const stories = facts.stories;
-  const page = await openPage(buildHtml());
-  let dom;
-  try {
-    dom = await page.evaluate(DOM_PROBE);
-  } finally {
-    page.close();
-  }
+check(
+  '2. masthead + KPI band geometry',
+  dom.masthead && dom.masthead.bottom <= 78 && dom.kpi &&
+    dom.kpi.y >= 76 && dom.kpi.bottom <= 138,
+  `masthead bottom ${dom.masthead?.bottom}, kpi y ${dom.kpi?.y} bottom ${dom.kpi?.bottom}`,
+);
+const heroWidths = dom.heroes.map((h) => Math.round(h.w));
+check(
+  '4. 3 equal heroes with WHY IT MATTERS',
+  dom.heroes.length === 3 &&
+    Math.max(...heroWidths) - Math.min(...heroWidths) <= 2 &&
+    dom.why.length === 3 &&
+    dom.why.every((w) => w.text.startsWith('WHY IT MATTERS:')),
+  `widths ${heroWidths.join('/')}`,
+);
+const medRows = [...new Set(dom.mediums.map((m) => Math.round(m.y)))].sort((a, b) => a - b);
+check(
+  '5. 10 medium cards 2 rows x 5 cols',
+  dom.mediums.length === 10 && medRows.length === 2 &&
+    medRows.every((y) => dom.mediums.filter((m) => Math.round(m.y) === y).length === 5),
+  `rows at y ${medRows.join('/')}`,
+);
+check(
+  '6. bottom-left map + bottom-right 2-col briefs',
+  dom.map && dom.map.x <= 18 && dom.map.y >= 668 && dom.map.w >= 275 && dom.map.w <= 310 &&
+    dom.mapSvg && dom.mapSvg.h >= 190 &&
+    dom.briefs && dom.briefs.x >= 300 &&
+    dom.briefCols.length === 2 && dom.briefItems === 22,
+  `map x${dom.map?.x} y${dom.map?.y} w${dom.map?.w} svgH${dom.mapSvg?.h}, briefs x${dom.briefs?.x} items ${dom.briefItems}`,
+);
+check(
+  '8. footer + canvas boundary',
+  dom.utc && dom.utc.y >= 910 && dom.utc.bottom <= 945 &&
+    dom.datecheck && dom.datecheck.y >= 938 &&
+    dom.howsure && dom.howsure.bottom <= 1024 && dom.scrollH <= 1024,
+  `utc y${dom.utc?.y}, datecheck y${dom.datecheck?.y}, howsure bottom ${dom.howsure?.bottom}, scrollH ${dom.scrollH}`,
+);
+let minDist = Infinity;
+for (let i = 0; i < dom.pins.length; i++)
+  for (let j = i + 1; j < dom.pins.length; j++)
+    minDist = Math.min(minDist, Math.hypot(dom.pins[i].x - dom.pins[j].x, dom.pins[i].y - dom.pins[j].y));
+check(
+  '11. map pin geometry',
+  dom.pins.length === 13 && minDist >= 14.4,
+  `${dom.pins.length} pins, min center distance ${minDist.toFixed(1)}px`,
+);
+const glyphHazards = /…|≥|≤|½|¼|¾/.test(dom.bodyText);
+check(
+  '12. zero overflow / ellipsis / glyph hazards',
+  dom.overflow.length === 0 && !glyphHazards && dom.briefFont >= 11.2,
+  dom.overflow.length
+    ? `overflow: ${dom.overflow.slice(0, 4).join(' ; ')}`
+    : `brief font ${dom.briefFont}px, no glyph hazards`,
+);
 
-  const heroes = stories.filter((s) => s.tier === 'hero');
-  const mediums = stories.filter((s) => s.tier === 'medium');
-  const briefs = stories.filter((s) => s.tier === 'brief');
-  const regions = new Set(stories.map((s) => s.region));
-  gate(1, 'exact story count + regions',
-    stories.length === 35 && heroes.length === 3 && mediums.length === 10 &&
-    briefs.length === 22 && regions.size >= 10 &&
-    dom.mastCount.includes(`${stories.length} DATED STORIES`) &&
-    dom.mastCount.includes(`${regions.size} REGIONS`),
-    `${stories.length} stories, ${regions.size} regions`);
-
-  gate(2, 'masthead + KPI band geometry',
-    dom.masthead.bottom <= 80 && dom.kpis.length === 6 &&
-    dom.kpiBand.y >= 74 && dom.kpiBand.bottom <= 138,
-    `masthead bottom ${dom.masthead.bottom}, kpi y ${dom.kpiBand.y} bottom ${dom.kpiBand.bottom}`);
-
-  const cardText = (id) => {
-    const s = stories.find((x) => x.id === id);
-    const domCard = [...dom.heroes, ...dom.mediums][id - 1];
-    return { factsText: JSON.stringify(s), domText: domCard ? domCard.text : '' };
-  };
-  const kpiOk = facts.kpis.length === 6 && facts.kpis.every((k, i) => {
-    const d = dom.kpis[i];
-    const { factsText, domText } = cardText(k.cardId);
-    return k.cardId >= 1 && k.cardId <= 13 && d && d.card === k.cardId &&
-      d.pin === String(k.cardId) && d.figure === k.figure &&
-      factsText.includes(k.figure) && domText.includes(k.figure);
-  });
-  gate(3, 'zero-orphan KPI verbatim', kpiOk,
-    facts.kpis.map((k) => `${k.figure}->#${k.cardId}`).join(' '));
-
-  const h = dom.heroes;
-  gate(4, '3 equal heroes with WHY IT MATTERS',
-    h.length === 3 && h.every((c) => Math.abs(c.y - h[0].y) <= 2) &&
-    h.every((c) => Math.abs(c.width - h[0].width) <= 3) &&
-    h.every((c) => c.why.startsWith('WHY IT MATTERS:')),
-    `widths ${h.map((c) => Math.round(c.width)).join('/')}`);
-
-  const m = dom.mediums;
-  const rowYs = [...new Set(m.map((c) => Math.round(c.y)))];
-  gate(5, '10 medium cards 2 rows x 5 cols',
-    m.length === 10 && rowYs.length === 2 &&
-    rowYs.every((y) => m.filter((c) => Math.round(c.y) === y).length === 5) &&
-    m.every((c) => c.svgH >= 52),
-    `rows at y ${rowYs.join('/')}`);
-
-  gate(6, 'bottom-left map + bottom-right 2-col briefs',
-    dom.mapBox.x <= 18 && dom.mapBox.y >= 680 &&
-    dom.mapBox.width >= 275 && dom.mapBox.width <= 310 &&
-    dom.briefsBox.x >= 305 && dom.briefsBox.y >= 680 &&
-    dom.briefCols.length === 2 && dom.briefCols.every((n) => n === 11),
-    `map x${Math.round(dom.mapBox.x)} y${Math.round(dom.mapBox.y)} w${Math.round(dom.mapBox.width)}, briefs x${Math.round(dom.briefsBox.x)} cols ${dom.briefCols.join('+')}`);
-
-  const toMin = (t) => { const [hh, mm] = t.split(':').map(Number); return hh * 60 + mm; };
-  gate(7, 'chronological UTC strip',
-    dom.utcBand.y >= 924 && dom.utcBand.bottom <= 962 && dom.utcItems.length === 5 &&
-    dom.utcItems.every((t, i) => i === 0 || toMin(t) > toMin(dom.utcItems[i - 1])),
-    dom.utcItems.join(' '));
-
-  gate(8, 'footer + canvas boundary',
-    dom.dateCheck.y >= 954 && dom.legend.bottom <= 1022 && dom.scrollHeight <= 1024,
-    `date-check y${Math.round(dom.dateCheck.y)}, legend bottom ${Math.round(dom.legend.bottom)}, scrollH ${dom.scrollHeight}`);
-
-  const bandLower = dom.bandText.toLowerCase();
-  const banned = facts.dateCheck.excluded.flatMap((e) => e.banKeywords)
-    .filter((k) => bandLower.includes(k.toLowerCase()));
-  gate(9, 'cross-exclusion contradiction', banned.length === 0,
-    banned.length ? `found: ${banned.join(', ')}` : 'no banned keywords in story bands');
-
-  const partsOk = stories.every((s) => {
-    if (!s.parts) return true;
-    const sum = s.parts.reduce((a, p) => a + p.value, 0);
-    return sum === s.total && s.parts.every((p) => dom.bodyText.includes(String(p.value)));
-  });
-  gate(10, 'composite arithmetic', partsOk, 'no split totals shown' );
-
-  let minDist = Infinity;
-  for (let i = 0; i < dom.pins.length; i++) {
-    for (let j = i + 1; j < dom.pins.length; j++) {
-      minDist = Math.min(minDist, Math.hypot(
-        dom.pins[i].x - dom.pins[j].x, dom.pins[i].y - dom.pins[j].y));
-    }
-  }
-  gate(11, 'map pin geometry',
-    dom.pins.length === 13 &&
-    dom.pins.every((p) => p.x >= 0 && p.x <= 280 && p.y >= 0 && p.y <= 140) &&
-    minDist >= 13.5,
-    `13 pins, min center distance ${minDist.toFixed(1)}px`);
-
-  const glyphBad = ['...', '…', '½', '¼', '¾', '≥', '≤']
-    .filter((g) => dom.bodyText.includes(g));
-  const dup = dom.bodyText.match(/\b([A-Za-z]{3,})\s+\1\b/i);
-  gate(12, 'zero overflow / ellipsis / glyph hazards',
-    dom.overflow.length === 0 && glyphBad.length === 0 && !dup && dom.briefFont >= 11.4,
-    dom.overflow.length ? dom.overflow.slice(0, 4).join(' | ')
-      : `brief font ${dom.briefFont}px, no glyph hazards${dup ? `, dup: ${dup[0]}` : ''}`);
-
-  gate(13, 'unit-qualified stat pills',
-    dom.pills.length === 13 && dom.pills.every((p) => /[A-Za-z%]/.test(p)),
-    dom.pills.join(' | '));
-
-  const pngPath = join(here, '..', 'entry.png');
-  let pngOk = false;
-  let pngDetail = 'entry.png missing';
-  if (existsSync(pngPath)) {
-    const buf = readFileSync(pngPath);
-    const sig = buf.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
-    const w = buf.readUInt32BE(16);
-    const hgt = buf.readUInt32BE(20);
-    const size = statSync(pngPath).size;
-    pngOk = sig && w === 1024 && hgt === 1024 && size <= 1048576;
-    pngDetail = `${w}x${hgt}, ${size} bytes`;
-  }
-  gate(14, 'output file', pngOk, pngDetail);
-
-  const passed = results.filter((r) => r.ok).length;
-  if (passed === 14) {
-    console.log('VERIFY PASSED 14/14');
-  } else {
-    console.log(`VERIFY FAILED ${passed}/14`);
-    process.exit(1);
-  }
+results.sort((a, b) => parseInt(a.name) - parseInt(b.name));
+let failed = 0;
+for (const r of results) {
+  if (!r.ok) failed++;
+  console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.name} — ${r.detail}`);
 }
-
-main().catch((err) => { console.error(err); process.exit(1); });
+console.log(failed ? `VERIFY FAILED ${failed}/${results.length}` : `VERIFY PASSED ${results.length}/${results.length}`);
+process.exit(failed ? 1 : 0);

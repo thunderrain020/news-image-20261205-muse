@@ -3,11 +3,24 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const topo = JSON.parse(readFileSync(join(here, 'land-110m.json'), 'utf8'));
 
-function decodeArcs() {
+// Natural Earth 110m land, equirectangular into 280x202, lat -56..+80.
+export const MAP_W = 280;
+export const MAP_H = 202;
+const LAT_TOP = 80;
+const LAT_BOT = -56;
+
+export function project(lon, lat) {
+  return [
+    ((lon + 180) / 360) * MAP_W,
+    ((LAT_TOP - lat) / (LAT_TOP - LAT_BOT)) * MAP_H,
+  ];
+}
+
+function loadLandPolygons() {
+  const topo = JSON.parse(readFileSync(join(here, 'land-110m.json'), 'utf8'));
   const { scale, translate } = topo.transform;
-  return topo.arcs.map((arc) => {
+  const arcs = topo.arcs.map((arc) => {
     let x = 0;
     let y = 0;
     return arc.map(([dx, dy]) => {
@@ -16,49 +29,60 @@ function decodeArcs() {
       return [x * scale[0] + translate[0], y * scale[1] + translate[1]];
     });
   });
-}
-
-const arcs = decodeArcs();
-
-function ringPoints(ring) {
-  const pts = [];
-  for (const idx of ring) {
-    const arc = idx >= 0 ? arcs[idx] : [...arcs[~idx]].reverse();
-    for (let i = pts.length ? 1 : 0; i < arc.length; i++) pts.push(arc[i]);
-  }
-  return pts;
-}
-
-export function project(lon, lat) {
-  return [((lon + 180) / 360) * 280, ((90 - lat) / 180) * 140];
-}
-
-function landPath() {
-  const parts = [];
+  const arcPoints = (index) =>
+    index >= 0 ? arcs[index] : [...arcs[~index]].reverse();
+  const ringPoints = (ring) => ring.flatMap((i) => arcPoints(i).slice(1));
+  const polygons = [];
   for (const geom of topo.objects.land.geometries) {
     const polys = geom.type === 'Polygon' ? [geom.arcs] : geom.arcs;
     for (const poly of polys) {
-      for (const ring of poly) {
-        const pts = ringPoints(ring);
-        if (pts.every(([, lat]) => lat < -60)) continue;
-        const d = pts
-          .map(([lon, lat], i) => {
-            const [x, y] = project(lon, Math.max(-60, Math.min(85, lat)));
-            return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
-          })
-          .join('');
-        parts.push(d + 'Z');
-      }
+      const rings = poly.map(ringPoints);
+      const lats = rings.flatMap((r) => r.map((p) => p[1]));
+      if (Math.max(...lats) < -60) continue; // drop Antarctica
+      polygons.push(rings);
     }
   }
-  return parts.join('');
+  return polygons;
 }
 
+function landPath() {
+  return loadLandPolygons()
+    .map((rings) =>
+      rings
+        .map(
+          (ring) =>
+            ring
+              .map(([lon, lat], i) => {
+                const [x, y] = project(lon, Math.max(LAT_BOT, Math.min(LAT_TOP, lat)));
+                return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+              })
+              .join('') + 'Z',
+        )
+        .join(''),
+    )
+    .join('');
+}
+
+function graticule() {
+  const lines = [];
+  for (let lon = -150; lon <= 150; lon += 30) {
+    const [x] = project(lon, 0);
+    lines.push(`<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${MAP_H}"/>`);
+  }
+  for (let lat = -40; lat <= 60; lat += 20) {
+    const [, y] = project(0, lat);
+    lines.push(`<line x1="0" y1="${y.toFixed(1)}" x2="${MAP_W}" y2="${y.toFixed(1)}"/>`);
+  }
+  return `<g stroke="#C2DCEB" stroke-width="0.4">${lines.join('')}</g>`;
+}
+
+// Deterministic repulsion so pins never overlap (min center distance 14.5px).
 export function placePins(stories) {
   const pins = stories.map((s) => {
-    const [x0, y0] = project(s.lon, s.lat);
-    return { id: s.id, x0, y0, x: x0, y: y0 };
+    const [x, y] = project(s.lon, s.lat);
+    return { id: s.id, ox: x, oy: y, x, y };
   });
+  const MIN = 14.5;
   for (let iter = 0; iter < 300; iter++) {
     let moved = false;
     for (let i = 0; i < pins.length; i++) {
@@ -67,28 +91,26 @@ export function placePins(stories) {
         const b = pins[j];
         let dx = b.x - a.x;
         let dy = b.y - a.y;
-        let dist = Math.hypot(dx, dy);
-        if (dist < 13.5) {
-          if (dist < 0.01) { dx = 1; dy = 0.3; dist = Math.hypot(dx, dy); }
-          const push = ((13.5 - dist) / 2 + 0.05) / dist;
-          a.x -= dx * push;
-          a.y -= dy * push;
-          b.x += dx * push;
-          b.y += dy * push;
-          moved = true;
+        let d = Math.hypot(dx, dy);
+        if (d >= MIN) continue;
+        if (d < 0.01) {
+          dx = 0.7;
+          dy = 0.7;
+          d = 1;
         }
+        const push = ((MIN - d) / 2) * 1.02;
+        const ux = dx / d;
+        const uy = dy / d;
+        a.x -= ux * push;
+        a.y -= uy * push;
+        b.x += ux * push;
+        b.y += uy * push;
+        moved = true;
       }
     }
     for (const p of pins) {
-      const nx = p.x - p.x0;
-      const ny = p.y - p.y0;
-      const n = Math.hypot(nx, ny);
-      if (n > 10) {
-        p.x = p.x0 + (nx / n) * 10;
-        p.y = p.y0 + (ny / n) * 10;
-      }
-      p.x = Math.max(7, Math.min(273, p.x));
-      p.y = Math.max(7, Math.min(133, p.y));
+      p.x = Math.max(8, Math.min(MAP_W - 8, p.x));
+      p.y = Math.max(8, Math.min(MAP_H - 8, p.y));
     }
     if (!moved) break;
   }
@@ -97,12 +119,16 @@ export function placePins(stories) {
 
 export function renderMap(stories) {
   const pins = placePins(stories);
-  const pinSvg = pins.map((p) => {
-    const moved = Math.hypot(p.x - p.x0, p.y - p.y0);
-    const tick = moved > 3
-      ? `<line x1="${p.x0.toFixed(1)}" y1="${p.y0.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#475569" stroke-width="0.7"/><circle cx="${p.x0.toFixed(1)}" cy="${p.y0.toFixed(1)}" r="1.4" fill="#475569"/>`
-      : '';
-    return `${tick}<g class="map-pin" data-id="${p.id}" data-x="${p.x.toFixed(2)}" data-y="${p.y.toFixed(2)}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6.2" fill="#B91C1C" stroke="#FFFFFF" stroke-width="1"/><text x="${p.x.toFixed(1)}" y="${(p.y + 3).toFixed(1)}" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.5" font-weight="bold" fill="#FFFFFF">${p.id}</text></g>`;
-  }).join('');
-  return `<svg id="world-map-svg" viewBox="0 0 280 140" width="280" height="140"><rect width="280" height="140" fill="#DCEAF2"/><path d="${landPath()}" fill="#C8D5C3" stroke="#64748B" stroke-width="0.6"/>${pinSvg}</svg>`;
+  const pinSvg = pins
+    .map((p) => {
+      const moved = Math.hypot(p.x - p.ox, p.y - p.oy);
+      const tick =
+        moved > 3
+          ? `<line x1="${p.ox.toFixed(1)}" y1="${p.oy.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#10233F" stroke-width="0.7"/><circle cx="${p.ox.toFixed(1)}" cy="${p.oy.toFixed(1)}" r="1.6" fill="#10233F"/>`
+          : '';
+      const fill = p.id <= 3 ? '#B91C1C' : '#10233F';
+      return `${tick}<g class="map-pin" data-id="${p.id}" data-x="${p.x.toFixed(1)}" data-y="${p.y.toFixed(1)}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6.8" fill="${fill}" stroke="#FFFFFF" stroke-width="1.2"/><text x="${p.x.toFixed(1)}" y="${(p.y + 3).toFixed(1)}" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" font-size="8.5" font-weight="800" fill="#FFFFFF">${p.id}</text></g>`;
+    })
+    .join('');
+  return `<svg id="world-map-svg" viewBox="0 0 ${MAP_W} ${MAP_H}" width="${MAP_W}" height="${MAP_H}" role="img" aria-label="World map with numbered story pins"><rect width="${MAP_W}" height="${MAP_H}" fill="#D6E9F5"/>${graticule()}<path d="${landPath()}" fill="#C3D8B0" stroke="#6F8763" stroke-width="0.75" fill-rule="evenodd"/>${pinSvg}</svg>`;
 }
