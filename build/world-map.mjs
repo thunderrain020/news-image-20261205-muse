@@ -51,20 +51,30 @@ function landPath() {
       rings
         .filter(
           (ring) =>
+            ring.length >= 30 ||
             !ring.some(
               (p, i) =>
                 Math.abs(p[0] - ring[(i + 1) % ring.length][0]) > 180,
             ),
         )
-        .map(
-          (ring) =>
+        .map((ring) => {
+          const jumps = ring.some(
+            (p, i) =>
+              Math.abs(p[0] - ring[(i + 1) % ring.length][0]) > 180,
+          );
+          return (
             ring
               .map(([lon, lat], i) => {
-                const [x, y] = project(lon, Math.max(LAT_BOT, Math.min(LAT_TOP, lat)));
+                const useLon = jumps && lon < -150 ? 179.9 : lon;
+                const [x, y] = project(
+                  useLon,
+                  Math.max(LAT_BOT, Math.min(LAT_TOP, lat)),
+                );
                 return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
               })
-              .join('') + 'Z',
-        )
+              .join('') + 'Z'
+          );
+        })
         .join(''),
     )
     .join('');
