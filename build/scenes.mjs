@@ -243,9 +243,9 @@ const S = {
     <path d="M16,80 L70,76 L122,64 L172,46 L222,26 L262,14 L262,92 L16,92 Z" fill="url(#g13fill)"/>
     <path d="M16,80 L70,76 L122,64 L172,46 L222,26 L262,14" stroke="#F87171" stroke-width="3.2" fill="none"/>
     <circle cx="262" cy="14" r="4.2" fill="#F87171"/>
-    <rect x="8" y="36" width="172" height="52" fill="#16222E" opacity="0.85"/>
-    <text x="16" y="60" ${F} font-size="20" font-weight="800" fill="#FFFFFF">12,550 CASES</text>
-    <text x="16" y="82" ${F} font-size="20" font-weight="800" fill="#F87171">6,209 DEAD</text>
+    <rect x="8" y="42" width="172" height="48" fill="#16222E" opacity="0.85"/>
+    <text x="16" y="64" ${F} font-size="19" font-weight="800" fill="#FFFFFF">12,550 CASES</text>
+    <text x="16" y="85" ${F} font-size="19" font-weight="800" fill="#F87171">6,209 DEAD</text>
     <text x="268" y="86" ${F} font-size="11" font-weight="bold" fill="#94A3B8">WHO</text>`,
 };
 

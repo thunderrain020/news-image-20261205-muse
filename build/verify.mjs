@@ -125,6 +125,15 @@ const dom = await page.evaluate(`(() => {
     scrollH: document.documentElement.scrollHeight,
     briefFont: parseFloat(getComputedStyle(document.querySelector('.brief')).fontSize),
     pins, overflow,
+    heroRibbons: all('.hero-ribbon'),
+    cardClips: [...document.querySelectorAll('.hero-card,.med-card')].map((card) => {
+      const foot = card.querySelector('.card-foot');
+      const body = card.querySelector('.hero-body,.med-body');
+      return { id: card.dataset.id,
+        footBottom: foot.getBoundingClientRect().bottom,
+        cardBottom: card.getBoundingClientRect().bottom,
+        bodyScroll: body.scrollHeight, bodyClient: body.clientHeight };
+    }),
     bodyText: document.body.innerText,
   };
 })()`);
@@ -183,6 +192,22 @@ check(
   dom.overflow.length
     ? `overflow: ${dom.overflow.slice(0, 4).join(' ; ')}`
     : `brief font ${dom.briefFont}px, no glyph hazards`,
+);
+
+const clipBad = dom.cardClips.filter(
+  (c) => c.footBottom > c.cardBottom - 1 || c.bodyScroll > c.bodyClient + 1,
+);
+const ribbonYs = dom.heroRibbons.map((r) => r.y);
+const ribbonSpread = Math.max(...ribbonYs) - Math.min(...ribbonYs);
+const tierBad = stories.filter(
+  (s) => !['OFFICIAL', 'CONFIRMED', 'REPORTED', 'CLAIM'].includes(s.howSure),
+);
+check(
+  '15. zero-clipping + ribbon alignment + 4-tier howSure',
+  clipBad.length === 0 && ribbonSpread <= 1 && tierBad.length === 0,
+  clipBad.length
+    ? `clipped: ${clipBad.map((c) => c.id).join(',')}`
+    : `13 cards unclipped, hero ribbon y spread ${ribbonSpread.toFixed(1)}px, tiers ${tierBad.length ? 'bad' : 'all 4-tier'}`,
 );
 
 results.sort((a, b) => parseInt(a.name) - parseInt(b.name));

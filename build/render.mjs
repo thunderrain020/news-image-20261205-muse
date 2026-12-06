@@ -36,7 +36,7 @@ function ribbon(s, cls) {
 
 function heroCard(s) {
   return `<article class="hero-card" data-id="${s.id}">
-    <div class="hero-art">${sceneSvg(s.sceneKey, 329, 92)}${badge(s)}</div>
+    <div class="hero-art">${sceneSvg(s.sceneKey, 329, 90)}${badge(s)}</div>
     ${ribbon(s, 'hero-ribbon')}
     <div class="hero-body">
       <div class="kicker">${esc(s.country)} · ${esc(s.beat)}</div>
@@ -50,7 +50,7 @@ function heroCard(s) {
 
 function mediumCard(s) {
   return `<article class="med-card" data-id="${s.id}">
-    <div class="med-art">${sceneSvg(s.sceneKey, 194, 48)}${badge(s)}</div>
+    <div class="med-art">${sceneSvg(s.sceneKey, 194, 42)}${badge(s)}</div>
     ${ribbon(s, 'med-ribbon')}
     <div class="med-body">
       <div class="kicker med-kicker">${esc(s.country)} · ${esc(s.beat)}</div>
@@ -62,7 +62,7 @@ function mediumCard(s) {
 }
 
 function briefItem(s) {
-  return `<div class="brief" data-id="${s.id}"><span class="brief-sq" style="color:${TIER_COLORS[s.howSure]}">■</span><span class="brief-num">${s.id}</span><span class="brief-place">${esc(s.place)}</span><span class="brief-text">${esc(s.deck)} <span class="brief-src">(${esc(s.outlets)})</span></span></div>`;
+  return `<div class="brief" data-id="${s.id}"><span class="sq" style="background:${TIER_COLORS[s.howSure]}"></span><span class="brief-num">${s.id}</span><span class="brief-place">${esc(s.place)}</span><span class="brief-text">${esc(s.deck)} <span class="brief-src">(${esc(s.outlets)})</span></span></div>`;
 }
 
 export function buildHtml() {
@@ -89,9 +89,10 @@ export function buildHtml() {
     font-family:"Liberation Sans","Noto Sans",Arial,Helvetica,sans-serif; color:#0F172A; }
   .serif { font-family:"Liberation Serif","Noto Serif",Georgia,"Times New Roman",serif; }
   #band-masthead { height:76px; background:#10233F; color:#FFFFFF; }
-  .mast-main { height:59px; display:flex; justify-content:space-between; align-items:center; padding:0 14px; }
+  .mast-main { height:59px; display:flex; justify-content:space-between; align-items:center; padding:3px 14px 0; }
+  .mast-kicker { font-size:9px; font-weight:800; letter-spacing:0.14em; color:#F4C430; }
   .mast-title { font-family:"Liberation Serif","Noto Serif",Georgia,"Times New Roman",serif;
-    font-size:46px; font-weight:bold; line-height:0.96; letter-spacing:-0.02em; color:#FFFFFF; white-space:nowrap; }
+    font-size:42px; font-weight:bold; line-height:0.96; letter-spacing:-0.02em; color:#FFFFFF; white-space:nowrap; }
   .mast-right { text-align:right; }
   .mast-stories { font-size:18px; font-weight:800; color:#FFFFFF; line-height:1.1; }
   .mast-meta { font-size:8.5px; font-weight:bold; color:#CBD5E1; letter-spacing:0.04em; white-space:nowrap; }
@@ -109,12 +110,14 @@ export function buildHtml() {
   .kpi-pin { width:15px; height:15px; border-radius:50%; background:#10233F; color:#FFFFFF;
     font-size:9px; font-weight:800; display:flex; align-items:center; justify-content:center; }
   .kpi-label { font-size:9.2px; color:#334155; line-height:1.15; margin-top:3px; }
-  #band-heroes { margin:5px 10px 0; width:1004px; height:248px; display:grid;
+  #band-heroes { margin:5px 10px 0; width:1004px; height:242px; display:grid;
     grid-template-columns:repeat(3, 1fr); gap:8px; }
   .hero-card, .med-card { background:#FBF9F4; border:1px solid #C8C2B4; border-radius:3px;
     overflow:hidden; display:flex; flex-direction:column; }
   .hero-art, .med-art { position:relative; }
-  .hero-art { height:92px; } .med-art { height:48px; }
+  .hero-art { height:90px; min-height:90px; max-height:90px; overflow:hidden; flex:none; }
+  .med-art { height:42px; min-height:42px; max-height:42px; overflow:hidden; flex:none; }
+  .hero-art svg, .med-art svg { width:100%; height:100%; display:block; }
   .loc-badge { position:absolute; top:5px; left:5px; background:rgba(16,35,63,0.92); color:#FFFFFF;
     border-radius:2px; padding:2px 6px 2px 3px; display:inline-flex; align-items:center; gap:4px;
     font-size:9px; font-weight:800; letter-spacing:0.05em; }
@@ -122,44 +125,44 @@ export function buildHtml() {
     font-size:9px; font-weight:800; display:flex; align-items:center; justify-content:center; }
   .hero-ribbon, .med-ribbon { background:#10233F; padding:0 6px; display:flex;
     justify-content:space-between; align-items:center; }
-  .hero-ribbon { height:21px; } .med-ribbon { height:17px; }
+  .hero-ribbon { height:21px; flex:none; } .med-ribbon { height:16px; flex:none; }
   .sure-pill { color:#FFFFFF; font-weight:800; border-radius:2px; padding:1px 5px; letter-spacing:0.04em; }
   .hero-ribbon .sure-pill { font-size:8.5px; } .med-ribbon .sure-pill { font-size:7.5px; }
   .ribbon-stat { color:#F4C430; font-weight:800; text-transform:uppercase; white-space:nowrap; }
   .hero-ribbon .ribbon-stat { font-size:11px; } .med-ribbon .ribbon-stat { font-size:9.2px; }
-  .hero-body { padding:6px 9px 0; flex:1; }
+  .hero-body { padding:4px 9px 0; flex:1; overflow:hidden; }
   .kicker { font-size:9px; font-weight:800; letter-spacing:0.09em; color:#B91C1C; }
   .hero-headline { font-family:"Liberation Serif","Noto Serif",Georgia,"Times New Roman",serif;
     font-size:21px; font-weight:bold; line-height:1.08; color:#0F172A; margin-top:2px; }
-  .hero-deck { font-size:11px; line-height:1.24; color:#1E293B; margin-top:4px; }
-  .why { font-size:10px; line-height:1.20; color:#1E293B; margin-top:5px;
-    border-top:1px solid #DDD6C7; padding-top:4px; }
+  .hero-deck { font-size:11px; line-height:1.22; color:#1E293B; margin-top:3px; }
+  .why { font-size:10px; line-height:1.18; color:#1E293B; margin-top:4px;
+    border-top:1px solid #DDD6C7; padding-top:3px; }
   .why-label { font-weight:800; color:#B91C1C; }
   .card-foot { color:#475569; border-top:1px solid #E7E1D2; }
   .hero-foot { font-size:8.5px; padding:3px 9px 4px; }
-  #band-medium { margin:5px 10px 0; width:1004px; height:278px; display:grid;
-    grid-template-columns:repeat(5, 1fr); grid-template-rows:136px 136px; gap:6px 8px; }
+  #band-medium { margin:5px 10px 0; width:1004px; height:286px; display:grid;
+    grid-template-columns:repeat(5, 1fr); grid-template-rows:140px 140px; gap:6px 8px; }
   .med-body { padding:4px 7px 0; flex:1; }
   .med-kicker { font-size:7.8px; }
   .med-headline { font-family:"Liberation Serif","Noto Serif",Georgia,"Times New Roman",serif;
-    font-size:13.8px; font-weight:bold; line-height:1.09; color:#0F172A; margin-top:1px; }
-  .med-deck { font-size:9.8px; line-height:1.18; color:#1E293B; margin-top:2px; }
+    font-size:12.8px; font-weight:bold; line-height:1.07; color:#0F172A; margin-top:1px; }
+  .med-deck { font-size:9.4px; line-height:1.15; color:#1E293B; margin-top:2px; }
   .med-foot { font-size:7.8px; padding:2px 7px 3px; }
-  #band-bottom { margin:5px 10px 0; width:1004px; height:236px; display:grid;
+  #band-bottom { margin:5px 10px 0; width:1004px; height:234px; display:grid;
     grid-template-columns:296px 700px; gap:8px; }
   #map-box, #briefs-box { background:#FBF9F4; border:1px solid #C8C2B4; border-radius:3px; }
   #map-box { padding:5px 8px; }
   .map-head { font-size:10px; font-weight:800; letter-spacing:0.08em; color:#10233F;
     display:flex; justify-content:space-between; margin-bottom:1px; }
   .map-head .map-note { color:#B91C1C; }
-  #briefs-box { padding:7px 10px; }
+  #briefs-box { padding:6px 10px; }
   .briefs-head { font-size:10px; font-weight:800; letter-spacing:0.08em; color:#10233F;
     display:flex; justify-content:space-between; margin-bottom:4px; }
   .briefs-head .briefs-note { color:#B91C1C; }
   .briefs-cols { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
-  .brief { display:flex; align-items:baseline; height:18.6px; white-space:nowrap; overflow:hidden;
+  .brief { display:flex; align-items:center; height:18.2px; white-space:nowrap; overflow:hidden;
     font-size:11.3px; font-weight:400; color:#111827; }
-  .brief-sq { font-size:9px; margin-right:4px; }
+  .sq { display:inline-block; width:7px; height:7px; border-radius:1px; margin-right:4px; flex:none; }
   .brief-num { font-weight:800; color:#B91C1C; margin-right:5px; }
   .brief-place { font-weight:800; color:#0F172A; margin-right:5px; }
   .brief-src { color:#64748B; }
@@ -186,7 +189,8 @@ export function buildHtml() {
 </style></head><body>
 <header id="band-masthead">
   <div class="mast-main">
-    <div class="mast-title">${esc(facts.date.fullDate)}</div>
+    <div><div class="mast-kicker">THE WORLD IN ONE DAY · EVERY STORY DATED AND SOURCED</div>
+    <div class="mast-title">${esc(facts.date.fullDate)}</div></div>
     <div class="mast-right">
       <div class="mast-stories">${facts.stories.length} stories</div>
       <div class="mast-meta">${regions} REGIONS · ${pictured.length} PICTURED · ALL DATED 5 DEC · TIMES UTC</div>
@@ -206,7 +210,7 @@ export function buildHtml() {
     ${renderMap(pictured)}
   </div>
   <div id="briefs-box">
-    <div class="briefs-head"><span>MORE OF SATURDAY</span><span class="briefs-note">■ = HOW SURE</span></div>
+    <div class="briefs-head"><span>MORE OF SATURDAY</span><span class="briefs-note">SQUARE = HOW SURE</span></div>
     <div class="briefs-cols">
       <div class="brief-col">${briefs.slice(0, 11).map(briefItem).join('')}</div>
       <div class="brief-col">${briefs.slice(11).map(briefItem).join('')}</div>
